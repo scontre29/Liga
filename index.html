@@ -452,7 +452,7 @@ function viewTodos(){
     var t=(S.q||"").trim().toLowerCase();
     var ps=S.players.filter(function(p){
       return !t||[p.name,p.club,p.city,S.cfg.cats[p.cat]].join(" ").toLowerCase().indexOf(t)>=0;
-    }).sort(function(a,b){return a.name.localeCompare(b.name,"es")});
+    }).sort(function(a,b){return (a.cat-b.cat)||a.name.localeCompare(b.name,"es")});
     list.textContent="";
     count.textContent=ps.length+(ps.length===1?" jugador":" jugadores");
     if(!ps.length){list.appendChild(h("div",{class:"card"},emptyMsg(t?"Ningún jugador coincide con la búsqueda.":"Aún no hay jugadores.")));return}
