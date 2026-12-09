@@ -197,7 +197,7 @@ function loadImg(file){
 }
 /* Recuadro para encuadrar la foto: arrastrar y zoom. Parte con el rostro y el torso a la vista. */
 function cropper(im,area,el){
-  var V=240,N=480,zoom=1,ox=0,oy=0,drag=null;
+  var V=240,N=360,zoom=1,ox=0,oy=0,drag=null;
   var base=V/Math.min(im.width,im.height);
   var box=h("div",{class:"crop"});
   var pic=h("img",{alt:"",draggable:"false"});pic.src=im.src;box.appendChild(pic);
@@ -209,7 +209,7 @@ function cropper(im,area,el){
     var s=sc(),c=document.createElement("canvas");c.width=c.height=N;
     var x=c.getContext("2d");x.fillStyle="#000";x.fillRect(0,0,N,N);
     x.drawImage(im,-ox/s,-oy/s,V/s,V/s,0,0,N,N);
-    el.value=c.toDataURL("image/jpeg",0.85);
+    el.value=c.toDataURL("image/jpeg",0.7);
   }
   zoom=1;ox=(V-im.width*sc())/2;oy=-(im.height*sc()-V)*0.2;draw();commit();
   range.addEventListener("input",function(){
@@ -715,11 +715,28 @@ function cfgForm(){
 Array.prototype.forEach.call($("sub").querySelectorAll(".pill"),function(b){b.addEventListener("click",function(){S.view=b.dataset.v;render()})});
 $("badd").addEventListener("click",function(){(S.cat>=0&&S.view==="partidos")?matchForm(null):playerForm(null)});
 $("bcfg").addEventListener("click",cfgForm);
+function shrink(u){
+  return new Promise(function(res){
+    if(!okImg(u)){res(u);return}
+    var im=new Image();
+    im.onload=function(){
+      var M=360,k=Math.min(1,M/Math.max(im.width,im.height)),c=document.createElement("canvas");
+      c.width=Math.round(im.width*k);c.height=Math.round(im.height*k);
+      c.getContext("2d").drawImage(im,0,0,c.width,c.height);
+      try{var o=c.toDataURL("image/jpeg",0.7);res(o.length<u.length?o:u)}catch(e){res(u)}
+    };
+    im.onerror=function(){res(u)};
+    im.src=u;
+  });
+}
 $("bexp").addEventListener("click",function(){
-  var data={cfg:{name:S.cfg.name,season:S.cfg.season,cats:S.cfg.cats,pw:S.cfg.pw,pl:S.cfg.pl},players:S.players,matches:S.matches};
-  var b=new Blob([JSON.stringify(data)],{type:"application/json"});
-  if(DL)DL.save({filename:"data.json",data:b}).then(function(){toast("Listo: adjunta data.json en el chat")}).catch(function(e){if(!e||e.code!=="declined")toast("No se pudo guardar el archivo")});
-  else toast("Descarga no disponible");
+  toast("Preparando archivo…");
+  Promise.all(S.players.map(function(p){return shrink(p.photo).then(function(ph){var q=Object.assign({},p);if(p.photo)q.photo=ph;return q})})).then(function(pl){
+    var data={cfg:{name:S.cfg.name,season:S.cfg.season,cats:S.cfg.cats,pw:S.cfg.pw,pl:S.cfg.pl},players:pl,matches:S.matches};
+    var b=new Blob([JSON.stringify(data)],{type:"application/json"});
+    if(DL)DL.save({filename:"data.json",data:b}).then(function(){toast("Listo: adjunta data.json en el chat")}).catch(function(e){if(!e||e.code!=="declined")toast("No se pudo guardar el archivo")});
+    else toast("Descarga no disponible");
+  });
 });
 $("bro").addEventListener("click",function(){S.ro=true;S.admin=false;location.hash=hashFor(S.cat);render()});
 $("bexit").addEventListener("click",function(){S.ro=false;S.admin=S.canEdit;location.hash=hashFor(S.cat);render()});
