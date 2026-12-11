@@ -61,6 +61,13 @@ main{padding:18px 16px 60px}
 .champ{background:var(--g2);border:1px solid var(--g);border-radius:10px;padding:12px;font-weight:700;text-align:center}
 .champ.tbd{color:var(--mut);font-weight:400;border-style:dashed}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.sbox{position:relative;margin-bottom:14px}
+.sbox input{width:100%}
+.sres{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;max-height:60vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
+.sres[hidden]{display:none}
+.sres .pl-row .hint{display:none}
+.pos-box{display:flex;align-items:baseline;gap:8px;margin-top:6px;font-size:14px}
+.pos-box b{font-size:26px;color:var(--g)}
 table{border-collapse:collapse;width:100%}
 th,td{padding:10px 8px;text-align:center;border-bottom:1px solid var(--line);white-space:nowrap}
 th{font-size:12px;color:var(--mut);text-transform:uppercase;letter-spacing:.04em;background:var(--g2)}
@@ -173,6 +180,7 @@ input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;bac
 
 <main>
   <div class="wrap">
+    <div class="sbox" id="sbox"><input type="search" id="gq" placeholder="Buscar jugador por nombre, club o ciudad…" aria-label="Buscar jugador" autocomplete="off"><div class="card sres" id="gres" hidden></div></div>
     <div class="sub" id="sub">
       <button class="pill" data-v="tabla" aria-pressed="true">Clasificación</button>
       <button class="pill" data-v="partidos" aria-pressed="false">Partidos</button>
@@ -810,12 +818,57 @@ function ficha(p){
     sub?h("div",{class:"hint"},sub):null,
     h("span",{class:"cat"},S.cfg.cats[p.cat]||""),
     fields.length?h("div",{class:"det"},fields.filter(function(f){return f[0]!=="club"&&f[0]!=="city"}).map(function(f){return h("div",null,h("span",null,f[1]),pval(p,f[0]))})):h("div",{class:"hint"},"Sin más datos."),
+    posBlock(p),
+    nextBlock(p),
     statsBlock(p),
     S.admin?h("div",{class:"acts"},h("button",{class:"btn alt",onclick:function(){$("pdlg").close();playerForm(p)}},"Editar")):null);
   c.appendChild(big);c.appendChild(inner);
   c.appendChild(h("button",{class:"x","aria-label":"Cerrar",onclick:function(){$("pdlg").close()}},"✕"));
   $("pdlg").showModal();
 }
+function posBlock(p){
+  var rows=standings(p.cat);
+  if(!rows.some(function(r){return r.pj>0}))return null;
+  var k=-1;rows.forEach(function(r,i){if(r.id===p.id)k=i});
+  if(k<0)return null;
+  var r=rows[k],q=S.cfg.qualify||8;
+  return h("div",null,h("div",{class:"sec"},"Posición en la tabla"),
+    h("div",{class:"pos-box"},h("b",null,(k+1)+"°"),h("span",null,"de "+rows.length+" · "+r.pts+" pts · "+r.pj+" jugados"+(k<q&&rows.length>q?" · en zona de playoffs":""))));
+}
+function nextBlock(p){
+  var ms=S.matches.filter(function(m){return (m.p1===p.id||m.p2===p.id)&&!result(m)}).sort(function(a,b){
+    return (a.date||"9999").localeCompare(b.date||"9999")||(+a.round||0)-(+b.round||0)});
+  if(!ms.length)return null;
+  var box=h("div",null,h("div",{class:"sec"},"Próximos partidos"));
+  ms.slice(0,5).forEach(function(m){
+    var opp=m.p1===p.id?m.p2:m.p1;
+    var when=[m.round?"Jornada "+m.round:"",m.date?fmtDate(m.date):""].filter(Boolean).join(" · ")||"Por programar";
+    box.appendChild(h("div",{class:"lm"},h("span",{class:"r"},"vs "+pname(opp)),h("span",{class:"s"},when)));
+  });
+  return box;
+}
+function norm(t){return String(t||"").normalize("NFD").replace(/[\u0300-\u036f]/g,"").toLowerCase()}
+function searchBox(){
+  var inp=$("gq"),res=$("gres");
+  function fill(){
+    var t=norm(inp.value).trim();res.textContent="";
+    if(t.length<2){res.hidden=true;return}
+    var ps=S.players.filter(function(p){return norm([p.name,p.club,p.city].join(" ")).indexOf(t)>=0})
+      .sort(function(a,b){return (a.cat-b.cat)||a.name.localeCompare(b.name,"es")}).slice(0,8);
+    if(!ps.length)res.appendChild(h("div",{class:"empty"},"Ningún jugador coincide."));
+    ps.forEach(function(p){
+      var row=playerRow(p,true);
+      row.addEventListener("click",function(){res.hidden=true;inp.value=""},true);
+      res.appendChild(row);
+    });
+    res.hidden=false;
+  }
+  inp.addEventListener("input",fill);
+  inp.addEventListener("focus",fill);
+  inp.addEventListener("keydown",function(e){if(e.key==="Escape"){res.hidden=true;inp.blur()}});
+  document.addEventListener("click",function(e){if(!$("sbox").contains(e.target))res.hidden=true});
+}
+searchBox();
 function fmtDate(d){var p=d.split("-");return p.length===3?p[2]+"/"+p[1]+"/"+p[0]:d}
 
 /* ---------- forms (admin) ---------- */
