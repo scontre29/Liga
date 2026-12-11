@@ -61,6 +61,16 @@ main{padding:18px 16px 60px}
 .champ{background:var(--g2);border:1px solid var(--g);border-radius:10px;padding:12px;font-weight:700;text-align:center}
 .champ.tbd{color:var(--mut);font-weight:400;border-style:dashed}
 .card{background:var(--card);border:1px solid var(--line);border-radius:12px;overflow:hidden}
+.spons{margin-top:34px;padding-top:18px;border-top:1px solid var(--line)}
+.spons h3{margin:0 0 12px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-align:center}
+.sp-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
+.sp-it{display:flex;flex-direction:column;align-items:center;gap:4px}
+.sp-t{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:center;min-width:110px;min-height:64px;text-decoration:none;color:#14111f;font-weight:700;text-align:center}
+.sp-t img{display:block;max-height:52px;max-width:150px;object-fit:contain}
+.sp-it.main .sp-t{min-width:170px;min-height:88px}
+.sp-it.main .sp-t img{max-height:76px;max-width:230px}
+a.sp-t:hover{border-color:var(--g)}
+.sp-sub{font-size:12px;color:var(--mut);margin:0 0 8px;text-align:center}
 .sbox{position:relative;margin-bottom:14px}
 .sbox input{width:100%}
 .sres{position:absolute;left:0;right:0;top:calc(100% + 6px);z-index:20;max-height:60vh;overflow-y:auto;box-shadow:0 10px 30px rgba(0,0,0,.25)}
@@ -191,6 +201,7 @@ input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;bac
     </div>
     <div id="view"></div>
     <p class="note" id="rules"></p>
+    <section class="spons" id="spons" hidden aria-label="Auspiciadores"></section>
   </div>
 </main>
 
@@ -203,7 +214,7 @@ input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;bac
 (function(){
 "use strict";
 var DEF_CATS=["1ª Categoría","2ª Categoría","3ª Categoría","4ª Categoría","5ª Categoría"];
-var S={cfg:{name:"2° Edición Liga Tenis Que Nos Une",season:"",cats:DEF_CATS.slice(),pw:3,pl:1,qualify:8},players:[],matches:[],cat:0,view:"tabla",cu:0,br:{},admin:false,loaded:{p:false,m:false},q:"",ro:false,canEdit:false};
+var S={cfg:{name:"2° Edición Liga Tenis Que Nos Une",season:"",cats:DEF_CATS.slice(),pw:3,pl:1,qualify:8},players:[],matches:[],cat:0,view:"tabla",cu:0,br:{},sp:[],admin:false,loaded:{p:false,m:false},q:"",ro:false,canEdit:false};
 var db=null;
 var SHOTS=["Saque","Derecha","Revés","Volea","Smash","Corta","Globo","Slice","Topspin","Passing shot"];
 var STYLES=["Jugador de fondo defensivo","Atacante de fondo","Contragolpeador","Atacante de red","Jugador de toda la pista"];
@@ -329,6 +340,7 @@ function sign(n){return n>0?"+"+n:String(n)}
 
 /* ---------- render ---------- */
 function render(){
+  try{renderSponsors()}catch(e){}
   $("lname").textContent=S.cfg.name;
   document.title=S.cfg.name;
   $("lseason").textContent=S.cfg.season||"";
@@ -900,6 +912,28 @@ function openForm(title,fields,onSave,onDel){
       f.appendChild(area);f.appendChild(el);
       return;
     }
+    if(fd.type==="logo"){
+      el=h("input",{type:"hidden",name:fd.k});
+      el.value=okImg(fd.v)?fd.v:"";
+      inputs[fd.k]=el;
+      var lfile=h("input",{type:"file",accept:"image/*"});
+      var larea=h("div",{class:"prev"});
+      var lpaint=function(){
+        larea.textContent="";
+        if(el.value){
+          var li=h("img",{alt:"Logo",style:"background:#fff;max-height:90px;max-width:100%;object-fit:contain;border:1px solid var(--line);border-radius:10px;padding:8px"});li.src=el.value;larea.appendChild(li);
+          larea.appendChild(h("button",{type:"button",class:"btn alt",onclick:function(){el.value="";lpaint()}},"Quitar logo"));
+        }
+      };
+      lfile.addEventListener("change",function(){
+        var fl=lfile.files&&lfile.files[0];if(!fl)return;
+        loadImg(fl).then(function(im){el.value=logoData(im);lpaint()}).catch(function(e){toast(e.message)});
+      });
+      lpaint();
+      f.appendChild(h("label",null,fd.label,lfile));
+      f.appendChild(larea);f.appendChild(el);
+      return;
+    }
     if(fd.type==="sets"){
       el=h("input",{type:"hidden",name:fd.k});
       inputs[fd.k]=el;
@@ -983,6 +1017,52 @@ function openForm(title,fields,onSave,onDel){
   };
   $("dlg").showModal();
 }
+/* ---------- auspiciadores ---------- */
+function logoData(im){
+  var M=420,k=Math.min(1,M/Math.max(im.width,im.height)),w=Math.max(1,Math.round(im.width*k)),hh=Math.max(1,Math.round(im.height*k));
+  var c=document.createElement("canvas");c.width=w;c.height=hh;
+  var x=c.getContext("2d");x.drawImage(im,0,0,w,hh);
+  var png=c.toDataURL("image/png");
+  if(png.length<180000)return png;
+  var c2=document.createElement("canvas");c2.width=w;c2.height=hh;
+  var y=c2.getContext("2d");y.fillStyle="#fff";y.fillRect(0,0,w,hh);y.drawImage(im,0,0,w,hh);
+  return c2.toDataURL("image/jpeg",0.82);
+}
+function safeUrl(u){u=(u||"").trim();if(!u)return"";if(!/^https?:\/\//i.test(u))u="https://"+u;return /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(:\d+)?([\/?#][^\s"'<>]*)?$/i.test(u)?u:""}
+function renderSponsors(){
+  var box=$("spons");if(!box)return;
+  box.textContent="";
+  var list=S.sp.slice().sort(function(a,b){return (a.level==="main"?0:1)-(b.level==="main"?0:1)||(a.name||"").localeCompare(b.name||"","es")});
+  if(!list.length&&!S.admin){box.hidden=true;return}
+  box.hidden=false;
+  box.appendChild(h("h3",null,"Auspiciadores"));
+  var grid=h("div",{class:"sp-grid"});
+  list.forEach(function(sp){
+    var url=safeUrl(sp.url),inner=okImg(sp.logo)?(function(){var i=h("img",{alt:sp.name||"Auspiciador"});i.src=sp.logo;return i})():document.createTextNode(sp.name||"");
+    var tile=url?h("a",{class:"sp-t",href:url,target:"_blank",rel:"noopener noreferrer","aria-label":sp.name||"Auspiciador"},inner):h("div",{class:"sp-t"},inner);
+    var it=h("div",{class:"sp-it"+(sp.level==="main"?" main":"")},tile);
+    if(S.admin)it.appendChild(h("button",{class:"edit",onclick:function(){sponsorForm(sp)}},"editar"));
+    grid.appendChild(it);
+  });
+  box.appendChild(grid);
+  if(S.admin)box.appendChild(h("div",{style:"text-align:center;margin-top:14px"},h("button",{class:"btn alt",onclick:function(){sponsorForm(null)}},"+ Agregar auspiciador")));
+}
+function sponsorForm(sp){
+  sp=sp||null;
+  openForm(sp?"Editar auspiciador":"Nuevo auspiciador",[
+    {k:"name",label:"Nombre",v:sp?sp.name:""},
+    {k:"level",label:"Tipo",type:"select",options:[["main","Auspiciador principal (logo grande)"],["col","Colaborador"]],v:sp?(sp.level||"col"):"col"},
+    {k:"url",label:"Sitio web o Instagram (opcional)",ph:"Ej: www.mitienda.cl",v:sp?sp.url||"":""},
+    {k:"logo",label:"Logo (si es PNG con fondo transparente se ve mejor)",type:"logo",v:sp?sp.logo:""}
+  ],function(v){
+    if(!v.name)return"Escribe el nombre del auspiciador.";
+    if(v.url&&!safeUrl(v.url))return"El enlace no es válido.";
+    var data={name:v.name,level:v.level==="main"?"main":"col"};
+    if(v.url)data.url=safeUrl(v.url);
+    if(okImg(v.logo))data.logo=v.logo;
+    return sp?db.collection("sponsors").doc(sp.id).set(data):db.collection("sponsors").add(data);
+  },sp?function(){return db.collection("sponsors").doc(sp.id).delete()}:null);
+}
 function catOptions(){return S.cfg.cats.map(function(c,i){return[String(i),c]})}
 function playerOptions(cat){
   return S.players.filter(function(p){return p.cat===cat}).sort(function(a,b){return a.name.localeCompare(b.name,"es")}).map(function(p){return[p.id,p.name]});
@@ -1064,7 +1144,7 @@ function shrink(u){
 $("bexp").addEventListener("click",function(){
   toast("Preparando archivo…");
   Promise.all(S.players.map(function(p){return shrink(p.photo).then(function(ph){var q=Object.assign({},p);if(p.photo)q.photo=ph;return q})})).then(function(pl){
-    var data={cfg:{name:S.cfg.name,season:S.cfg.season,cats:S.cfg.cats,pw:S.cfg.pw,pl:S.cfg.pl,qualify:S.cfg.qualify},players:pl,matches:S.matches,brackets:Object.keys(S.br).map(function(k){var x=Object.assign({},S.br[k]);x.id=k;return x})};
+    var data={cfg:{name:S.cfg.name,season:S.cfg.season,cats:S.cfg.cats,pw:S.cfg.pw,pl:S.cfg.pl,qualify:S.cfg.qualify},players:pl,matches:S.matches,brackets:Object.keys(S.br).map(function(k){var x=Object.assign({},S.br[k]);x.id=k;return x}),sponsors:S.sp};
     var b=new Blob([JSON.stringify(data)],{type:"application/json"});
     if(DL)DL.save({filename:"data.json",data:b}).then(function(){toast("Listo: adjunta data.json en el chat")}).catch(function(e){if(!e||e.code!=="declined")toast("No se pudo guardar el archivo")});
     else toast("Descarga no disponible");
@@ -1097,7 +1177,7 @@ if(STATIC){
   S.ro=true;S.admin=false;S.canEdit=false;
   fetch("data.json?v="+Date.now()).then(function(r){return r.json()}).then(function(j){
     if(j.cfg)applyCfg(j.cfg);
-    S.players=j.players||[];S.matches=j.matches||[];(j.brackets||[]).forEach(function(x){S.br[x.id]=x});
+    S.players=j.players||[];S.matches=j.matches||[];(j.brackets||[]).forEach(function(x){S.br[x.id]=x});S.sp=j.sponsors||[];
     S.loaded.p=true;S.loaded.m=true;render();
   }).catch(function(){S.loaded.p=true;S.loaded.m=true;toast("No se pudieron cargar los datos");render()});
 }else{
@@ -1107,6 +1187,7 @@ claude.use("db").then(function(d){
   var t1=timer("p"),t2=timer("m");
   db.collection("players").onSnapshot(function(s){S.players=list(s);S.loaded.p=true;clearTimeout(t1);render()},function(){S.loaded.p=true;render()});
   db.collection("matches").onSnapshot(function(s){S.matches=list(s);S.loaded.m=true;clearTimeout(t2);render()},function(){S.loaded.m=true;render()});
+  db.collection("sponsors").onSnapshot(function(s){S.sp=list(s);render()},function(){});
   db.collection("brackets").onSnapshot(function(s){S.br={};list(s).forEach(function(x){S.br[x.id]=x});render()},function(){});
   db.doc("config/league").onSnapshot(function(s){
     if(s.exists)applyCfg(s.data());
