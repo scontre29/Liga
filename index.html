@@ -405,10 +405,79 @@ function shareImage(){
   lg.onload=function(){draw(lg)};lg.onerror=function(){draw(null)};
   lg.src="logo.jpg";
 }
+function shareMatch(m){
+  var p1=S.players.filter(function(q){return q.id===m.p1})[0]||{name:"—"};
+  var p2=S.players.filter(function(q){return q.id===m.p2})[0]||{name:"—"};
+  var r=result(m);
+  var W=1080,H=1350,pad=48,headH=250;
+  var c=document.createElement("canvas");c.width=W;c.height=H;
+  var x=c.getContext("2d"),F="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif";
+  function load(u){return new Promise(function(ok){if(!u)return ok(null);var i=new Image();i.onload=function(){ok(i)};i.onerror=function(){ok(null)};i.src=u})}
+  function fit(t,max,size,w){x.font=w+" "+size+"px "+F;while(x.measureText(t).width>max&&size>18){size-=2;x.font=w+" "+size+"px "+F}return size}
+  function cut(t,max){if(x.measureText(t).width<=max)return t;while(t.length>1&&x.measureText(t+"…").width>max)t=t.slice(0,-1);return t+"…"}
+  function face(img,p,cx,cy,rad,ring){
+    x.save();x.beginPath();x.arc(cx,cy,rad,0,Math.PI*2);x.closePath();x.clip();
+    if(img){var k=Math.max(2*rad/img.width,2*rad/img.height),w=img.width*k,hh=img.height*k;x.drawImage(img,cx-w/2,cy-hh/2,w,hh)}
+    else{x.fillStyle="#2a2250";x.fillRect(cx-rad,cy-rad,2*rad,2*rad);x.fillStyle="#b9a6ff";x.font="700 "+Math.round(rad*.8)+"px "+F;x.textAlign="center";x.textBaseline="middle";x.fillText(initials(p.name),cx,cy+4);x.textBaseline="alphabetic"}
+    x.restore();
+    x.beginPath();x.arc(cx,cy,rad+7,0,Math.PI*2);x.lineWidth=10;x.strokeStyle=ring;x.stroke();
+  }
+  function nameBlock(p,cx,y,col,max){
+    var parts=p.name.split(/\s+/),l1=parts.slice(0,-1).join(" ")||p.name,l2=parts.length>1?parts[parts.length-1]:"";
+    x.textAlign="center";x.fillStyle=col;
+    var sz=fit(l1,max,40,"600");x.font="600 "+sz+"px "+F;x.fillText(l1,cx,y);
+    if(l2){sz=fit(l2,max,44,"700");x.font="700 "+sz+"px "+F;x.fillText(l2,cx,y+52)}
+  }
+  Promise.all([load("logo.jpg"),load(okImg(p1.photo)?p1.photo:""),load(okImg(p2.photo)?p2.photo:"")]).then(function(im){
+    var logo=im[0],i1=im[1],i2=im[2];
+    x.fillStyle="#0b0a12";x.fillRect(0,0,W,H);
+    x.fillStyle="#000";x.fillRect(0,0,W,headH);
+    x.fillStyle="#4a22d8";x.fillRect(0,headH-8,W,8);
+    var tx=pad;
+    if(logo){x.drawImage(logo,pad,40,150,150);tx=pad+176}
+    x.textBaseline="alphabetic";x.textAlign="left";
+    var name=S.cfg.name,mw=W-tx-pad,sz=fit(name,mw,44,"700");
+    x.fillStyle="#fff";x.font="700 "+sz+"px "+F;x.fillText(name,tx,100);
+    x.fillStyle="#b9a6ff";x.font="700 38px "+F;x.fillText(S.cfg.cats[m.cat]||"",tx,152);
+    var meta=[m.round?"Jornada "+m.round:"",m.date?fmtDate(m.date):""].filter(Boolean).join(" · ");
+    x.fillStyle="#9a96b0";x.font="400 26px "+F;x.fillText(meta||"Partido de liga",tx,196);
+    var cy=520,rad=150,c1=290,c2=W-290;
+    var w1=r&&r.w===1,w2=r&&r.w===2,GREEN="#6ee07a",PUR="#4a22d8";
+    face(i1,p1,c1,cy,rad,w1?GREEN:PUR);face(i2,p2,c2,cy,rad,w2?GREEN:PUR);
+    nameBlock(p1,c1,cy+rad+70,w2?"#9a96b0":"#eeecf6",430);
+    nameBlock(p2,c2,cy+rad+70,w1?"#9a96b0":"#eeecf6",430);
+    if(w1||w2){
+      var wx=w1?c1:c2;x.fillStyle=GREEN;x.font="700 26px "+F;x.textAlign="center";
+      x.fillText(r.wo?"GANA POR W.O.":"GANADOR",wx,cy-rad-34);
+    }
+    x.textAlign="center";
+    if(r){
+      x.fillStyle="#9272ff";x.font="700 150px "+F;
+      x.fillText(r.s1+"  –  "+r.s2,W/2,1000);
+      x.fillStyle="#9a96b0";x.font="600 26px "+F;x.fillText(r.wo?"W.O.":"SETS",W/2,1042);
+      if(!r.wo){
+        var sets=(m.score||"").trim().split(/[\s,;]+/).filter(Boolean).slice(0,5);
+        var bw=170,gap=20,tot=sets.length*bw+(sets.length-1)*gap,sx=(W-tot)/2;
+        sets.forEach(function(t,k){
+          var bx=sx+k*(bw+gap);
+          x.fillStyle="#231c47";x.beginPath();x.roundRect?x.roundRect(bx,1080,bw,84,18):x.rect(bx,1080,bw,84);x.fill();
+          x.fillStyle="#eeecf6";x.font="700 40px "+F;x.textAlign="center";x.fillText(t,bx+bw/2,1138);
+        });
+      }
+    }else{
+      x.fillStyle="#9272ff";x.font="700 84px "+F;x.fillText("VS",W/2,520+30);
+      x.fillStyle="#9a96b0";x.font="600 34px "+F;x.fillText("POR JUGAR",W/2,1010);
+    }
+    x.textAlign="center";x.fillStyle="#9a96b0";x.font="400 24px "+F;
+    x.fillText(S.cfg.name,W/2,H-44);
+    var fnm=(p1.name+"-vs-"+p2.name).normalize("NFD").replace(/[̀-ͯ]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+    showImage(c,"Partido "+p1.name+" vs "+p2.name,"partido-"+fnm+".png");
+  });
+}
 var DL=null;
-function showImage(c){
+function showImage(c,alt,fname){
   var box=$("icard");box.textContent="";
-  var im=h("img",{alt:"Clasificación"});
+  var im=h("img",{alt:alt||"Clasificación"});
   try{im.src=c.toDataURL("image/png")}catch(e){toast("No se pudo generar la imagen");return}
   box.appendChild(im);
   var acts=h("div",{class:"acts",style:"padding:12px 16px 16px"});
@@ -416,9 +485,10 @@ function showImage(c){
   if(DL){
     acts.appendChild(h("button",{class:"btn",onclick:function(){
       var nm=(S.cfg.cats[S.cat]||"tabla").normalize("NFD").replace(/[\u0300-\u036f]/g,"").replace(/[^A-Za-z0-9]+/g,"-").replace(/^-|-$/g,"");
+      var fn=fname||("clasificacion-"+nm+".png");
       c.toBlob(function(b){
         if(!b){toast("No se pudo generar la imagen");return}
-        DL.save({filename:"clasificacion-"+nm+".png",data:b}).catch(function(e){if(!e||e.code!=="declined")toast("No se pudo guardar la imagen")});
+        DL.save({filename:fn,data:b}).catch(function(e){if(!e||e.code!=="declined")toast("No se pudo guardar la imagen")});
       },"image/png");
     }},"Guardar o compartir"));
   }else box.appendChild(h("div",{class:"note",style:"padding:0 16px 14px"},"Mantén presionada la imagen para guardarla o compartirla."));
@@ -436,7 +506,7 @@ function viewPartidos(){
     var meta=[m.round?"Jornada "+m.round:"",m.date?fmtDate(m.date):""].filter(Boolean).join(" · ");
     var sc=r?(r.wo?"W.O.":m.score):"Por jugar";
     card.appendChild(h("div",{class:"m"},
-      meta||S.admin?h("div",{class:"meta"},meta||"Sin fecha",S.admin?" ":"",S.admin?h("button",{class:"edit",onclick:function(){matchForm(m)}},"editar"):null):null,
+      h("div",{class:"meta"},meta||"Sin fecha"," ",h("button",{class:"edit",onclick:function(){shareMatch(m)}},"compartir"),S.admin?" ":"",S.admin?h("button",{class:"edit",onclick:function(){matchForm(m)}},"editar"):null),
       h("span",{class:"pl"+(r&&r.w===1?" w":"")},pname(m.p1)),
       h("span",{class:"sc"+(r?"":" pend")},sc),
       h("span",{class:"pl"+(r&&r.w===2?" w":"")},pname(m.p2))
