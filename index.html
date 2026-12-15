@@ -1028,19 +1028,26 @@ function logoData(im){
   return c2.toDataURL("image/jpeg",0.82);
 }
 function safeUrl(u){u=(u||"").trim();if(!u)return"";if(!/^https?:\/\//i.test(u))u="https://"+u;return /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(:\d+)?([\/?#][^\s"'<>]*)?$/i.test(u)?u:""}
-/* carga inicial única de auspiciadores desde un archivo incluido en la página */
+/* carga de auspiciadores desde un archivo incluido en la página: agrega solo los que aún no se cargaron */
+var SEED_N=29;
 function trySeed(){
-  if(trySeed._run||!S.canEdit||!S.spLoaded||S.seed!==0)return;
+  if(trySeed._run||!S.canEdit||!S.spLoaded||!S.seedDone||S.seedDone.length>=SEED_N)return;
   trySeed._run=1;
   fetch("sponsors-seed.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(arr){
-    if(!Array.isArray(arr)||!arr.length)return;
-    return Promise.all(arr.map(function(x){
-      var id=String(x.id||"").replace(/[^A-Za-z0-9_-]/g,"");if(!id)return null;
+    if(!Array.isArray(arr))return;
+    var done=S.seedDone.slice();
+    var pend=arr.filter(function(x){return x&&x.id&&done.indexOf(String(x.id))<0});
+    if(!pend.length)return;
+    return Promise.all(pend.map(function(x){
+      var id=String(x.id).replace(/[^A-Za-z0-9_-]/g,"");if(!id)return null;
       var d={name:String(x.name||""),level:x.level==="main"?"main":"col"};
       if(okImg(x.logo))d.logo=x.logo;
       var u=safeUrl(x.url);if(u)d.url=u;
       return db.collection("sponsors").doc(id).set(d);
-    })).then(function(){return db.doc("config/seeds").set({sponsors:true})}).then(function(){toast("Se cargaron "+arr.length+" auspiciadores")});
+    })).then(function(){
+      pend.forEach(function(x){done.push(String(x.id))});
+      return db.doc("config/seeds").set({done:done,sponsors:true});
+    }).then(function(){toast("Se cargaron "+pend.length+" auspiciadores")});
   }).catch(function(){trySeed._run=0});
 }
 function renderSponsors(){
@@ -1202,7 +1209,13 @@ claude.use("db").then(function(d){
   db.collection("players").onSnapshot(function(s){S.players=list(s);S.loaded.p=true;clearTimeout(t1);render()},function(){S.loaded.p=true;render()});
   db.collection("matches").onSnapshot(function(s){S.matches=list(s);S.loaded.m=true;clearTimeout(t2);render()},function(){S.loaded.m=true;render()});
   db.collection("sponsors").onSnapshot(function(s){S.sp=list(s);S.spLoaded=1;render();trySeed()},function(){});
-  db.doc("config/seeds").onSnapshot(function(s){S.seed=(s.exists&&s.data()&&s.data().sponsors)?1:0;trySeed()},function(){});
+  db.doc("config/seeds").onSnapshot(function(s){
+    var d=s.exists?s.data():null;
+    if(!d)S.seedDone=[];
+    else if(Array.isArray(d.done))S.seedDone=d.done.slice();
+    else S.seedDone=d.sponsors?Array.from({length:20},function(_,i){return "s"+(i<9?"0":"")+(i+1)}):[];
+    trySeed();
+  },function(){});
   db.collection("brackets").onSnapshot(function(s){S.br={};list(s).forEach(function(x){S.br[x.id]=x});render()},function(){});
   db.doc("config/league").onSnapshot(function(s){
     if(s.exists)applyCfg(s.data());
