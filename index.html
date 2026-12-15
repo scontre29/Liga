@@ -65,7 +65,7 @@ main{padding:18px 16px 60px}
 .spons h3{margin:0 0 12px;font-size:13px;letter-spacing:.06em;text-transform:uppercase;color:var(--mut);text-align:center}
 .sp-grid{display:flex;flex-wrap:wrap;justify-content:center;gap:12px}
 .sp-it{display:flex;flex-direction:column;align-items:center;gap:4px}
-.sp-t{background:#fff;border:1px solid var(--line);border-radius:12px;padding:10px 14px;display:flex;align-items:center;justify-content:center;width:150px;height:84px;box-sizing:border-box;text-decoration:none;color:#14111f;font-weight:700;font-size:13px;line-height:1.2;text-align:center;overflow:hidden}
+.sp-t{background:#fff;border:1px solid var(--line);border-radius:12px;padding:8px 10px;display:flex;align-items:center;justify-content:center;width:160px;height:104px;box-sizing:border-box;text-decoration:none;color:#14111f;font-weight:700;font-size:13px;line-height:1.2;text-align:center;overflow:hidden}
 .sp-t img{display:block;width:100%;height:100%;object-fit:contain}
 a.sp-t:hover{border-color:var(--g)}
 .sp-sub{font-size:12px;color:var(--mut);margin:0 0 8px;text-align:center}
@@ -1028,6 +1028,21 @@ function logoData(im){
   return c2.toDataURL("image/jpeg",0.82);
 }
 function safeUrl(u){u=(u||"").trim();if(!u)return"";if(!/^https?:\/\//i.test(u))u="https://"+u;return /^https?:\/\/[a-z0-9.-]+\.[a-z]{2,}(:\d+)?([\/?#][^\s"'<>]*)?$/i.test(u)?u:""}
+/* carga inicial única de auspiciadores desde un archivo incluido en la página */
+function trySeed(){
+  if(trySeed._run||!S.canEdit||!S.spLoaded||S.seed!==0)return;
+  trySeed._run=1;
+  fetch("sponsors-seed.json").then(function(r){if(!r.ok)throw 0;return r.json()}).then(function(arr){
+    if(!Array.isArray(arr)||!arr.length)return;
+    return Promise.all(arr.map(function(x){
+      var id=String(x.id||"").replace(/[^A-Za-z0-9_-]/g,"");if(!id)return null;
+      var d={name:String(x.name||""),level:x.level==="main"?"main":"col"};
+      if(okImg(x.logo))d.logo=x.logo;
+      var u=safeUrl(x.url);if(u)d.url=u;
+      return db.collection("sponsors").doc(id).set(d);
+    })).then(function(){return db.doc("config/seeds").set({sponsors:true})}).then(function(){toast("Se cargaron "+arr.length+" auspiciadores")});
+  }).catch(function(){trySeed._run=0});
+}
 function renderSponsors(){
   var box=$("spons");if(!box)return;
   box.textContent="";
@@ -1186,7 +1201,8 @@ claude.use("db").then(function(d){
   var t1=timer("p"),t2=timer("m");
   db.collection("players").onSnapshot(function(s){S.players=list(s);S.loaded.p=true;clearTimeout(t1);render()},function(){S.loaded.p=true;render()});
   db.collection("matches").onSnapshot(function(s){S.matches=list(s);S.loaded.m=true;clearTimeout(t2);render()},function(){S.loaded.m=true;render()});
-  db.collection("sponsors").onSnapshot(function(s){S.sp=list(s);render()},function(){});
+  db.collection("sponsors").onSnapshot(function(s){S.sp=list(s);S.spLoaded=1;render();trySeed()},function(){});
+  db.doc("config/seeds").onSnapshot(function(s){S.seed=(s.exists&&s.data()&&s.data().sponsors)?1:0;trySeed()},function(){});
   db.collection("brackets").onSnapshot(function(s){S.br={};list(s).forEach(function(x){S.br[x.id]=x});render()},function(){});
   db.doc("config/league").onSnapshot(function(s){
     if(s.exists)applyCfg(s.data());
@@ -1195,7 +1211,7 @@ claude.use("db").then(function(d){
 });
 claude.use("user").then(function(u){
   if(!u)return;
-  Promise.resolve(u.canEdit()).then(function(ok){S.canEdit=!!ok;S.admin=S.canEdit&&!S.ro;render()},function(){});
+  Promise.resolve(u.canEdit()).then(function(ok){S.canEdit=!!ok;S.admin=S.canEdit&&!S.ro;render();trySeed()},function(){});
 });
 }
 })();
