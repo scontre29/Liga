@@ -332,7 +332,7 @@ function standings(cat){
     win.g++;lose.p++;win.pts+=S.cfg.pw;lose.pts+=r.wo?0:S.cfg.pl;
   });
   return Object.keys(t).map(function(k){return t[k]}).sort(function(x,y){
-    return y.pts-x.pts||(y.sf-y.sc)-(x.sf-x.sc)||(y.gf-y.gc)-(x.gf-x.gc)||x.name.localeCompare(y.name,"es");
+    return y.pts-x.pts||y.pj-x.pj||(y.sf-y.sc)-(x.sf-x.sc)||(y.gf-y.gc)-(x.gf-x.gc)||x.name.localeCompare(y.name,"es");
   });
 }
 function pname(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id===id)return S.players[i].name;return"—"}
