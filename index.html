@@ -402,9 +402,9 @@ function shareImage(){
     x.fillStyle="#9a96b0";x.font="400 26px "+F;x.fillText("Clasificación al "+ds,tx,196);
     var y=headH;
     x.fillStyle="#231c47";x.fillRect(0,y,W,colsH);
-    var cx={pos:pad+20,name:pad+80,pj:640,g:720,p:800,sets:900,pts:1010};
+    var cx={pos:pad+20,name:pad+80,pj:610,g:680,p:750,sets:840,games:950,pts:1030};
     x.fillStyle="#b9a6ff";x.font="700 24px "+F;x.textAlign="center";
-    x.fillText("#",cx.pos,y+42);x.fillText("PJ",cx.pj,y+42);x.fillText("G",cx.g,y+42);x.fillText("P",cx.p,y+42);x.fillText("SETS",cx.sets,y+42);x.fillText("PTS",cx.pts,y+42);
+    x.fillText("#",cx.pos,y+42);x.fillText("PJ",cx.pj,y+42);x.fillText("G",cx.g,y+42);x.fillText("P",cx.p,y+42);x.fillText("SETS",cx.sets,y+42);x.fillText("GAMES",cx.games,y+42);x.fillText("PTS",cx.pts,y+42);
     x.textAlign="left";x.fillText("JUGADOR",cx.name,y+42);
     y+=colsH;
     rows.forEach(function(r,i){
@@ -413,13 +413,13 @@ function shareImage(){
       x.textAlign="center";
       x.fillStyle=(i<3&&r.pj)?"#6ee07a":"#9a96b0";x.font="700 30px "+F;x.fillText(String(i+1),cx.pos,my);
       x.fillStyle="#eeecf6";x.font="400 30px "+F;
-      x.fillText(String(r.pj),cx.pj,my);x.fillText(String(r.g),cx.g,my);x.fillText(String(r.p),cx.p,my);x.fillText(sign(r.sf-r.sc),cx.sets,my);
+      x.fillText(String(r.pj),cx.pj,my);x.fillText(String(r.g),cx.g,my);x.fillText(String(r.p),cx.p,my);x.fillText(sign(r.sf-r.sc),cx.sets,my);x.fillText(sign(r.gf-r.gc),cx.games,my);
       x.fillStyle="#9272ff";x.font="700 36px "+F;x.fillText(String(r.pts),cx.pts,my);
       x.textAlign="left";x.fillStyle="#eeecf6";x.font="600 30px "+F;x.fillText(cut(r.name,cx.pj-cx.name-50),cx.name,my);
       y+=rh;
     });
     x.textAlign="left";x.fillStyle="#9a96b0";x.font="400 22px "+F;
-    x.fillText("Puntos: victoria "+S.cfg.pw+", derrota "+S.cfg.pl+" · PJ jugados, G ganados, P perdidos",pad,y+46);
+    x.fillText("Puntos: victoria "+S.cfg.pw+", derrota "+S.cfg.pl+" · PJ jugados, G ganados, P perdidos, SETS y GAMES: diferencia",pad,y+46);
     showImage(c);
   }
   var lg=new Image();
