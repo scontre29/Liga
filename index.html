@@ -469,7 +469,7 @@ function shareMatch(m){
     nameBlock(p2,c2,cy+rad+70,w1?"#9a96b0":"#eeecf6",430);
     if(w1||w2){
       var wx=w1?c1:c2;x.fillStyle=GREEN;x.font="700 26px "+F;x.textAlign="center";
-      x.fillText(r.wo?"GANA POR W.O.":"GANADOR",wx,cy-rad-34);
+      x.fillText(r.wo?"GANA POR W.O.":(m.ret?"GANA POR RETIRO":"GANADOR"),wx,cy-rad-34);
     }
     x.textAlign="center";
     if(r){
@@ -525,7 +525,7 @@ function viewPartidos(){
   ms.forEach(function(m){
     var r=result(m);
     var meta=[m.round?"Jornada "+m.round:"",m.date?fmtDate(m.date):""].filter(Boolean).join(" · ");
-    var sc=r?(r.wo?"W.O.":m.score):"Por jugar";
+    var sc=r?(r.wo?"W.O.":m.score+(m.ret?" ret.":"")):"Por jugar";
     card.appendChild(h("div",{class:"m"},
       h("div",{class:"meta"},meta||"Sin fecha"," ",h("button",{class:"edit",onclick:function(){shareMatch(m)}},"compartir"),S.admin?" ":"",S.admin?h("button",{class:"edit",onclick:function(){matchForm(m)}},"editar"):null),
       h("span",{class:"pl"+(r&&r.w===1?" w":"")},pname(m.p1)),
@@ -578,7 +578,7 @@ function bCompute(b){
 function bScore(m){
   if(!m.res||m.a==="BYE"||m.c==="BYE")return "";
   if(m.res.wo===1||m.res.wo===2)return "W.O.";
-  return (m.res.score||"").split(/[\s,;]+/).filter(Boolean).join("  ");
+  return (m.res.score||"").split(/[\s,;]+/).filter(Boolean).join("  ")+(m.res.ret?" ret.":"");
 }
 function viewEscalerilla(){
   var wrap=h("div",null);
@@ -731,11 +731,12 @@ function resForm(i,m){
   var b=S.br[bKey(i)],A=bPlayer(m.a),C=bPlayer(m.c);
   openForm(bRoundName(m.n)+": "+A.name+" vs "+C.name,[
     {k:"score",label:"Resultado por set (games de cada jugador; deja vacío un set que no se jugó)",type:"sets",n1:A.name.split(" ")[0],n2:C.name.split(" ")[0],v:m.res?m.res.score:""},
-    {k:"wo",label:"W.O. (no presentado)",type:"select",options:[["0","No"],["1","Gana "+A.name],["2","Gana "+C.name]],v:m.res?(m.res.wo||0):0}
+    {k:"wo",label:"W.O. (no presentado)",type:"select",options:[["0","No"],["1","Gana "+A.name],["2","Gana "+C.name]],v:m.res?(m.res.wo||0):0},
+    {k:"ret",label:"¿Terminó por retiro? (se mantiene el resultado anotado; el que va ganando gana)",type:"select",options:[["0","No"],["1","Sí, retiro"]],v:m.res?(m.res.ret||0):0}
   ],function(v){
     if(v.wo==="0"&&!parseScore(v.score))return"Resultado inválido: completa los dos casilleros de cada set y verifica que haya un ganador.";
     var res=Object.assign({},b.res||{});
-    res[m.key]={score:v.wo==="0"?v.score:"",wo:+v.wo};
+    res[m.key]={score:v.wo==="0"?v.score:"",wo:+v.wo,ret:v.wo==="0"?+v.ret:0};
     return bSave(i,{name:b.name||"",size:b.size,slots:b.slots||[],res:res});
   },m.res?function(){var res=Object.assign({},b.res||{});delete res[m.key];return bSave(i,{name:b.name||"",size:b.size,slots:b.slots||[],res:res})}:null);
 }
@@ -774,7 +775,7 @@ function history(id){
     var r=result(m);if(!r)return;
     var first=m.p1===id,won=(r.w===1)===first;
     out.push({m:m,opp:first?m.p2:m.p1,won:won,wo:!!r.wo,
-      score:r.wo?"W.O.":(first?m.score:invScore(m.score)),
+      score:r.wo?"W.O.":(first?m.score:invScore(m.score))+(m.ret?" ret.":""),
       sf:first?r.s1:r.s2,sc:first?r.s2:r.s1});
   });
   out.sort(function(a,b){return (b.m.date||"0").localeCompare(a.m.date||"0")||(+b.m.round||0)-(+a.m.round||0)});
@@ -1121,11 +1122,12 @@ function matchForm(m){
     {k:"p1",label:"Jugador 1",type:"select",options:opts,v:m?m.p1:""},
     {k:"p2",label:"Jugador 2",type:"select",options:opts,v:m?m.p2:""},
     {k:"score",label:"Resultado por set (games de cada jugador; deja vacío un set que no se jugó)",type:"sets",p1k:"p1",p2k:"p2",v:m?m.score:""},
-    {k:"wo",label:"W.O. (no presentado)",type:"select",options:[["0","No"],["1","Gana jugador 1"],["2","Gana jugador 2"]],v:m?(m.wo||0):0}
+    {k:"wo",label:"W.O. (no presentado)",type:"select",options:[["0","No"],["1","Gana jugador 1"],["2","Gana jugador 2"]],v:m?(m.wo||0):0},
+    {k:"ret",label:"¿Terminó por retiro? (se mantiene el resultado anotado; el que va ganando gana)",type:"select",options:[["0","No"],["1","Sí, retiro"]],v:m?(m.ret||0):0}
   ],function(v){
     if(v.p1===v.p2)return"Elige dos jugadores distintos.";
     if(v.wo==="0"&&v.score&&!parseScore(v.score))return"Resultado inválido: completa los dos casilleros de cada set y verifica que haya un ganador (más sets ganados).";
-    var data={cat:S.cat,round:v.round?+v.round:0,date:v.date,p1:v.p1,p2:v.p2,score:v.wo==="0"?v.score:"",wo:+v.wo};
+    var data={cat:S.cat,round:v.round?+v.round:0,date:v.date,p1:v.p1,p2:v.p2,score:v.wo==="0"?v.score:"",wo:+v.wo,ret:v.wo==="0"?+v.ret:0};
     return m?db.collection("matches").doc(m.id).set(data):db.collection("matches").add(data);
   },m?function(){return db.collection("matches").doc(m.id).delete()}:null);
 }
