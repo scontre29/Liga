@@ -64,7 +64,8 @@ main{padding:18px 16px 60px}
 .bkc .bm{background:var(--card);box-shadow:0 2px 8px rgba(70,40,200,.12);border-left:4px solid var(--g)}
 .bkc .rn{background:var(--card);border:1px solid var(--line);border-radius:99px;padding:3px 10px;align-self:center}
 .bkc .champ{background:var(--card);box-shadow:0 2px 10px rgba(70,40,200,.18)}
-.bkc .cl{display:flex;flex-direction:column;align-items:center;gap:8px;margin-top:18px}
+.bkc .rd:last-child{position:relative}
+.bkc .cl{display:flex;flex-direction:column;align-items:center;gap:8px;position:absolute;left:0;right:0;bottom:0}
 .bkc .cl img{width:96px;height:96px;border-radius:16px;box-shadow:0 3px 12px rgba(0,0,0,.25)}
 .bkc .cl span{font-size:11px;letter-spacing:.05em;text-transform:uppercase;color:var(--mut);font-weight:700;text-align:center}
 .champ{background:var(--g2);border:1px solid var(--g);border-radius:10px;padding:12px;font-weight:700;text-align:center}
@@ -641,7 +642,7 @@ function drawBracket(i,b){
     bk.appendChild(col);
   });
   var ch=bPlayer(cp.champ);
-  bk.appendChild(h("div",{class:"rd"},h("div",{class:"rn"},"Campeón"),h("div",{class:"rl"},h("div",{class:"champ"+(ch&&!ch.bye?"":" tbd")},"🏆 ",ch&&!ch.bye?ch.name:"Por definir"),h("div",{class:"cl"},h("img",{src:"logo.jpg",alt:""}),h("span",null,"Club de Tenis Ranquilhue")))));
+  bk.appendChild(h("div",{class:"rd"},h("div",{class:"rn"},"Campeón"),h("div",{class:"rl"},h("div",{class:"champ"+(ch&&!ch.bye?"":" tbd")},"🏆 ",ch&&!ch.bye?ch.name:"Por definir")),h("div",{class:"cl"},h("img",{src:"logo.jpg",alt:""}),h("span",null,"Club de Tenis Ranquilhue"))));
   card.appendChild(bk);
   wrap.appendChild(card);
   wrap.appendChild(h("p",{class:"note"},S.admin?"Toca un partido para cargar su resultado. El ganador pasa solo a la siguiente ronda.":"Toca un nombre para ver la ficha del jugador."));
