@@ -518,15 +518,13 @@ function groupPhoto(im){
   return new Promise(function(res){
     var lg=new Image();
     lg.onload=function(){
-      var sz=Math.round(Math.max(72,Math.min(c.width,c.height)*0.2)),m=Math.round(sz*0.16),px=c.width-sz-m,py=m,r=Math.round(sz*0.14);
-      x.save();x.globalAlpha=0.88;
-      x.beginPath();
-      if(x.roundRect)x.roundRect(px,py,sz,sz,r);else x.rect(px,py,sz,sz);
-      x.clip();x.drawImage(lg,px,py,sz,sz);x.restore();
+      var w=Math.round(c.width*0.3),hh=Math.round(w*lg.naturalHeight/lg.naturalWidth),m=Math.round(c.width*0.03);
+      x.save();x.globalAlpha=0.92;x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=Math.round(w*0.04);
+      x.drawImage(lg,c.width-w-m,m,w,hh);x.restore();
       res(c.toDataURL("image/jpeg",0.7));
     };
     lg.onerror=function(){res(c.toDataURL("image/jpeg",0.7))};
-    lg.src="logo.jpg";
+    lg.src="logo-wm.png";
   });
 }
 function showPhoto(src,caption){
