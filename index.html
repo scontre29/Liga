@@ -57,6 +57,7 @@ main{padding:18px 16px 60px}
 .bn{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
 .bs{font-variant-numeric:tabular-nums}
 .bsc{font-size:12px;color:var(--mut);padding:4px 10px;background:var(--g2);font-variant-numeric:tabular-nums;white-space:pre}
+.bsc.phb{display:block;width:100%;border:0;border-top:1px solid var(--line);font:inherit;font-size:12px;color:var(--g);cursor:pointer;text-align:left;font-weight:700}
 .bsc.pend{background:transparent;border-top:1px dashed var(--line);color:var(--g)}
 .bkc{position:relative;background:linear-gradient(135deg,var(--card),var(--g2))}
 .bkc::before{content:"";position:absolute;inset:0;background:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 1000 500' preserveAspectRatio='none' fill='none' stroke='%236e50ff' stroke-opacity='.11' stroke-width='3' vector-effect='non-scaling-stroke'%3E%3Crect x='40' y='30' width='920' height='440' vector-effect='non-scaling-stroke'/%3E%3Cpath vector-effect='non-scaling-stroke' d='M40 100H960M40 400H960M500 100V400M270 100V400M730 100V400M270 250H730M500 30V470'/%3E%3C/svg%3E") center/100% 100% no-repeat;pointer-events:none}
@@ -506,6 +507,24 @@ function shareMatch(m){
   });
 }
 var DL=null;
+function groupPhoto(im){
+  var w=im.naturalWidth||im.width,hh=im.naturalHeight||im.height,k=Math.min(1,900/Math.max(w,hh));
+  var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(hh*k));
+  var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+  return c.toDataURL("image/jpeg",0.7);
+}
+function showPhoto(src,caption){
+  var box=$("icard");box.textContent="";
+  var im=h("img",{alt:caption||"Foto"});im.src=src;box.appendChild(im);
+  if(caption)box.appendChild(h("div",{class:"note",style:"padding:10px 16px 0;text-align:center;font-weight:700"},caption));
+  var acts=h("div",{class:"acts",style:"padding:12px 16px 16px"});
+  acts.appendChild(h("button",{class:"btn alt",onclick:function(){$("idlg").close()}},"Cerrar"));
+  if(DL)acts.appendChild(h("button",{class:"btn",onclick:function(){
+    fetch(src).then(function(r){return r.blob()}).then(function(b){return DL.save({filename:"final-escalerilla.jpg",data:b})}).catch(function(e){if(!e||e.code!=="declined")toast("No se pudo guardar la foto")});
+  }},"Guardar o compartir"));
+  box.appendChild(acts);
+  if(!$("idlg").open)$("idlg").showModal();
+}
 function showImage(c,alt,fname){
   var box=$("icard");box.textContent="";
   var im=h("img",{alt:alt||"Clasificación"});
@@ -634,7 +653,8 @@ function drawBracket(i,b){
       };
       var canEdit=S.admin&&m.a&&m.c&&m.a!=="BYE"&&m.c!=="BYE";
       var box=h("div",{class:"bm"+(canEdit?" ed":""),title:canEdit?"Cargar resultado":""},line(m.a,1),line(m.c,2),
-        sc?h("div",{class:"bsc"},sc):(canEdit&&!m.res?h("div",{class:"bsc pend"},"Cargar resultado"):null));
+        sc?h("div",{class:"bsc"},sc):(canEdit&&!m.res?h("div",{class:"bsc pend"},"Cargar resultado"):null),
+        m.n===2&&m.res&&okImg(m.res.photo)?h("button",{type:"button",class:"bsc phb",onclick:function(ev){ev.stopPropagation();showPhoto(m.res.photo,"Final: "+bPlayer(m.a).name+" vs "+bPlayer(m.c).name)}},"📷 Ver foto de la final"):null);
       if(canEdit)box.addEventListener("click",function(){resForm(i,m)});
       lst.appendChild(box);
     });
@@ -743,10 +763,11 @@ function resForm(i,m){
     {k:"score",label:"Resultado por set (games de cada jugador; deja vacío un set que no se jugó)",type:"sets",n1:A.name.split(" ")[0],n2:C.name.split(" ")[0],v:m.res?m.res.score:""},
     {k:"wo",label:"W.O. (no presentado)",type:"select",options:[["0","No"],["1","Gana "+A.name],["2","Gana "+C.name]],v:m.res?(m.res.wo||0):0},
     {k:"ret",label:"¿Terminó por retiro? (se mantiene el resultado anotado; el que va ganando gana)",type:"select",options:[["0","No"],["1","Sí, retiro"]],v:m.res?(m.res.ret||0):0}
-  ],function(v){
+  ].concat(m.n===2?[{k:"photo",label:"Foto de ambos jugadores (opcional)",type:"gphoto",v:m.res&&m.res.photo}]:[]),function(v){
     if(v.wo==="0"&&!parseScore(v.score))return"Resultado inválido: completa los dos casilleros de cada set y verifica que haya un ganador.";
     var res=Object.assign({},b.res||{});
     res[m.key]={score:v.wo==="0"?v.score:"",wo:+v.wo,ret:v.wo==="0"?+v.ret:0};
+    if(m.n===2&&okImg(v.photo))res[m.key].photo=v.photo;
     return bSave(i,{name:b.name||"",size:b.size,slots:b.slots||[],res:res});
   },m.res?function(){var res=Object.assign({},b.res||{});delete res[m.key];return bSave(i,{name:b.name||"",size:b.size,slots:b.slots||[],res:res})}:null);
 }
@@ -920,6 +941,28 @@ function openForm(title,fields,onSave,onDel){
       paint();
       f.appendChild(h("label",null,fd.label,file));
       f.appendChild(area);f.appendChild(el);
+      return;
+    }
+    if(fd.type==="gphoto"){
+      el=h("input",{type:"hidden",name:fd.k});
+      el.value=okImg(fd.v)?fd.v:"";
+      inputs[fd.k]=el;
+      var gfile=h("input",{type:"file",accept:"image/*"});
+      var garea=h("div",{class:"prev"});
+      var gpaint=function(){
+        garea.textContent="";
+        if(el.value){
+          var gi=h("img",{alt:"Foto",style:"max-width:100%;max-height:200px;border-radius:10px;object-fit:contain"});gi.src=el.value;garea.appendChild(gi);
+          garea.appendChild(h("button",{type:"button",class:"btn alt",onclick:function(){el.value="";gpaint()}},"Quitar foto"));
+        }
+      };
+      gfile.addEventListener("change",function(){
+        var fl=gfile.files&&gfile.files[0];if(!fl)return;
+        loadImg(fl).then(function(im){el.value=groupPhoto(im);gpaint()}).catch(function(e){toast(e.message)});
+      });
+      gpaint();
+      f.appendChild(h("label",null,fd.label,gfile));
+      f.appendChild(garea);f.appendChild(el);
       return;
     }
     if(fd.type==="logo"){
