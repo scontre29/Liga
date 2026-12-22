@@ -42,6 +42,7 @@ main{padding:18px 16px 60px}
 .pill[aria-pressed=true]{background:var(--g);color:#fff;border-color:var(--g)}
 @media (prefers-color-scheme:dark){.pill[aria-pressed=true],.btn{color:#0b0a12}.btn.warn{color:#fff}header .btn{color:#fff}}
 .sp{flex:1}
+.vis{font-size:13px;color:var(--mut);padding:0 6px;align-self:center;white-space:nowrap}
 .sub[hidden]{display:none}
 .bh{padding:12px 14px 0;font-weight:700}
 .bk{display:flex;gap:22px;overflow-x:auto;padding:14px}
@@ -191,6 +192,7 @@ input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;bac
         </div>
       </div>
       <div class="adm" id="adm" hidden>
+        <span class="vis" id="vis" title="Visitas a la página pública (solo lo ves tú)"></span>
         <button class="btn" id="bro">Vista de lectura</button>
         <button class="btn" id="bexp">Exportar para web pública</button>
         <button class="btn" id="bcfg">Configurar liga</button>
@@ -1295,6 +1297,20 @@ $("bexit").addEventListener("click",function(){S.ro=false;S.admin=S.canEdit;loca
 $("pdlg").addEventListener("click",function(ev){if(ev.target===this)this.close()});
 $("idlg").addEventListener("click",function(ev){if(ev.target===this)this.close()});
 var STATIC=(typeof claude==="undefined");
+var VNS="ligatenis-ranquilhue-2026",VAPI="https://api.counterapi.dev/v1/"+VNS+"/";
+function vDay(){var d=new Date();return "d"+d.getFullYear()+("0"+(d.getMonth()+1)).slice(-2)+("0"+d.getDate()).slice(-2)}
+function vCall(key,up){return fetch(VAPI+key+(up?"/up":"")).then(function(r){if(r.status===404||r.status===400)return{count:0};if(!r.ok)throw 0;return r.json()}).then(function(j){return +(j.count!=null?j.count:j.value)||0})}
+function vHit(){
+  try{
+    var k=vDay();if(localStorage.getItem("vhit")===k)return;
+    vCall("total",true).then(function(){return vCall(k,true)}).then(function(){localStorage.setItem("vhit",k)}).catch(function(){});
+  }catch(e){}
+}
+function vShow(){
+  var el=$("vis");if(!el)return;el.textContent="Visitas: …";
+  Promise.all([vCall("total"),vCall(vDay())]).then(function(a){el.textContent="Visitas: "+a[0]+" en total · "+a[1]+" hoy"}).catch(function(){el.textContent="Visitas: no disponible"});
+}
+
 if(!STATIC)claude.use("downloads").then(function(d){DL=d}).catch(function(){});
 function hashFor(c){return (S.ro?"lectura-":"")+(c===-2?"escalerilla":c<0?"todos":"cat"+(c+1))}
 function readHash(){
@@ -1315,6 +1331,7 @@ function applyCfg(c){
 }
 if(STATIC){
   S.ro=true;S.admin=false;S.canEdit=false;
+  vHit();
   fetch("data.json?v="+Date.now()).then(function(r){return r.json()}).then(function(j){
     if(j.cfg)applyCfg(j.cfg);
     S.players=j.players||[];S.matches=j.matches||[];(j.brackets||[]).forEach(function(x){S.br[x.id]=x});S.sp=j.sponsors||[];
@@ -1343,7 +1360,7 @@ claude.use("db").then(function(d){
 });
 claude.use("user").then(function(u){
   if(!u)return;
-  Promise.resolve(u.canEdit()).then(function(ok){S.canEdit=!!ok;S.admin=S.canEdit&&!S.ro;render();trySeed()},function(){});
+  Promise.resolve(u.canEdit()).then(function(ok){S.canEdit=!!ok;S.admin=S.canEdit&&!S.ro;if(S.canEdit)vShow();render();trySeed()},function(){});
 });
 }
 })();
