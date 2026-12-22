@@ -158,6 +158,10 @@ details.pj[open] summary::before{content:"▾"}
 .bd.w{background:var(--clay)}.bd.l{background:var(--red)}
 #idlg{max-width:520px}
 #idlg img{width:100%;display:block}
+#phov{position:fixed;inset:0;z-index:50;background:rgba(0,0,0,.72);display:flex;align-items:center;justify-content:center;padding:12px}
+#phov .phbox{background:var(--card);color:var(--ink);border-radius:14px;padding:10px;max-width:100%;max-height:100%;display:flex;flex-direction:column;align-items:center;overflow:auto}
+#phov img{display:block;max-width:min(92vw,820px);max-height:70vh;width:auto;height:auto;object-fit:contain;border-radius:8px}
+#phov .phcap{margin-top:10px;font-weight:700;text-align:center}
 .sets{display:grid;gap:8px}
 .setrow{display:grid;grid-template-columns:54px 1fr 1fr;gap:8px;align-items:center}
 .setrow.hd{font-size:12px;color:var(--mut)}
@@ -514,16 +518,22 @@ function groupPhoto(im){
   return c.toDataURL("image/jpeg",0.7);
 }
 function showPhoto(src,caption){
-  var box=$("icard");box.textContent="";
-  var im=h("img",{alt:caption||"Foto"});im.src=src;box.appendChild(im);
-  if(caption)box.appendChild(h("div",{class:"note",style:"padding:10px 16px 0;text-align:center;font-weight:700"},caption));
-  var acts=h("div",{class:"acts",style:"padding:12px 16px 16px"});
-  acts.appendChild(h("button",{class:"btn alt",onclick:function(){$("idlg").close()}},"Cerrar"));
+  var old=document.getElementById("phov");if(old)old.remove();
+  var ov=h("div",{id:"phov",role:"dialog","aria-modal":"true","aria-label":caption||"Foto"});
+  var close=function(){ov.remove();document.removeEventListener("keydown",onKey)};
+  var onKey=function(ev){if(ev.key==="Escape")close()};
+  var im=h("img",{alt:caption||"Foto"});im.src=src;
+  var box=h("div",{class:"phbox"},im);
+  if(caption)box.appendChild(h("div",{class:"phcap"},caption));
+  var acts=h("div",{class:"acts",style:"justify-content:center;margin-top:12px"});
+  acts.appendChild(h("button",{class:"btn alt",onclick:close},"Cerrar"));
   if(DL)acts.appendChild(h("button",{class:"btn",onclick:function(){
     fetch(src).then(function(r){return r.blob()}).then(function(b){return DL.save({filename:"final-escalerilla.jpg",data:b})}).catch(function(e){if(!e||e.code!=="declined")toast("No se pudo guardar la foto")});
   }},"Guardar o compartir"));
-  box.appendChild(acts);
-  if(!$("idlg").open)$("idlg").showModal();
+  box.appendChild(acts);ov.appendChild(box);
+  ov.addEventListener("click",function(ev){if(ev.target===ov)close()});
+  document.addEventListener("keydown",onKey);
+  document.body.appendChild(ov);
 }
 function showImage(c,alt,fname){
   var box=$("icard");box.textContent="";
