@@ -515,7 +515,19 @@ function groupPhoto(im){
   var w=im.naturalWidth||im.width,hh=im.naturalHeight||im.height,k=Math.min(1,900/Math.max(w,hh));
   var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(hh*k));
   var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
-  return c.toDataURL("image/jpeg",0.7);
+  return new Promise(function(res){
+    var lg=new Image();
+    lg.onload=function(){
+      var sz=Math.round(Math.max(72,Math.min(c.width,c.height)*0.2)),m=Math.round(sz*0.16),px=c.width-sz-m,py=m,r=Math.round(sz*0.14);
+      x.save();x.globalAlpha=0.88;
+      x.beginPath();
+      if(x.roundRect)x.roundRect(px,py,sz,sz,r);else x.rect(px,py,sz,sz);
+      x.clip();x.drawImage(lg,px,py,sz,sz);x.restore();
+      res(c.toDataURL("image/jpeg",0.7));
+    };
+    lg.onerror=function(){res(c.toDataURL("image/jpeg",0.7))};
+    lg.src="logo.jpg";
+  });
 }
 function showPhoto(src,caption){
   var old=document.getElementById("phov");if(old)old.remove();
@@ -968,7 +980,7 @@ function openForm(title,fields,onSave,onDel){
       };
       gfile.addEventListener("change",function(){
         var fl=gfile.files&&gfile.files[0];if(!fl)return;
-        loadImg(fl).then(function(im){el.value=groupPhoto(im);gpaint()}).catch(function(e){toast(e.message)});
+        loadImg(fl).then(groupPhoto).then(function(v){el.value=v;gpaint()}).catch(function(e){toast(e.message)});
       });
       gpaint();
       f.appendChild(h("label",null,fd.label,gfile));
