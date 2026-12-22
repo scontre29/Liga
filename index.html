@@ -511,12 +511,9 @@ function shareMatch(m){
   });
 }
 var DL=null;
-function groupPhoto(im){
-  var w=im.naturalWidth||im.width,hh=im.naturalHeight||im.height,k=Math.min(1,900/Math.max(w,hh));
-  var c=document.createElement("canvas");c.width=Math.max(1,Math.round(w*k));c.height=Math.max(1,Math.round(hh*k));
-  var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);x.drawImage(im,0,0,c.width,c.height);
+function markPhoto(c){
   return new Promise(function(res){
-    var lg=new Image();
+    var x=c.getContext("2d"),lg=new Image();
     lg.onload=function(){
       var w=Math.round(c.width*0.3),hh=Math.round(w*lg.naturalHeight/lg.naturalWidth),m=Math.round(c.width*0.03);
       x.save();x.globalAlpha=0.92;x.shadowColor="rgba(0,0,0,.45)";x.shadowBlur=Math.round(w*0.04);
@@ -526,6 +523,53 @@ function groupPhoto(im){
     lg.onerror=function(){res(c.toDataURL("image/jpeg",0.7))};
     lg.src="logo-wm.png";
   });
+}
+function groupCropper(im,area,el){
+  var IW=im.naturalWidth||im.width,IH=im.naturalHeight||im.height;
+  var mode=IH>=IW?"v":"h",VW=0,VH=0,zoom=1,ox=0,oy=0,drag=null,tok=0;
+  var box=h("div",{class:"crop",style:"border-radius:10px"});
+  var pic=h("img",{alt:"",draggable:"false"});pic.src=im.src;box.appendChild(pic);
+  var range=h("input",{type:"range",min:"1",max:"5",step:"0.01",value:"1","aria-label":"Acercar"});
+  var bar=h("div",{class:"sub",style:"justify-content:center;margin:0 0 8px"});
+  function dims(){
+    if(mode==="v"){VW=270;VH=360}
+    else if(mode==="h"){VW=320;VH=240}
+    else{var k=Math.min(320/IW,360/IH);VW=Math.round(IW*k);VH=Math.round(IH*k)}
+    box.style.width=VW+"px";box.style.height=VH+"px";
+  }
+  function base(){return Math.max(VW/IW,VH/IH)}
+  function sc(){return base()*zoom}
+  function clamp(){var s=sc();ox=Math.min(0,Math.max(VW-IW*s,ox));oy=Math.min(0,Math.max(VH-IH*s,oy))}
+  function draw(){clamp();var s=sc();pic.style.width=IW*s+"px";pic.style.height=IH*s+"px";pic.style.left=ox+"px";pic.style.top=oy+"px"}
+  function commit(){
+    var s=sc(),my=++tok,k=900/Math.max(VW,VH),c=document.createElement("canvas");
+    c.width=Math.round(VW*k);c.height=Math.round(VH*k);
+    var x=c.getContext("2d");x.fillStyle="#fff";x.fillRect(0,0,c.width,c.height);
+    x.drawImage(im,-ox/s,-oy/s,VW/s,VH/s,0,0,c.width,c.height);
+    markPhoto(c).then(function(v){if(my===tok)el.value=v});
+  }
+  function setMode(m){
+    mode=m;dims();zoom=1;range.value="1";ox=(VW-IW*sc())/2;oy=(VH-IH*sc())/2;draw();commit();
+    [].forEach.call(bar.children,function(b){b.setAttribute("aria-pressed",String(b.dataset.m===m))});
+  }
+  [["v","Vertical"],["h","Horizontal"],["o","Completa"]].forEach(function(t){
+    var b=h("button",{type:"button",class:"pill","data-m":t[0],onclick:function(){setMode(t[0])}},t[1]);bar.appendChild(b);
+  });
+  range.addEventListener("input",function(){
+    var s0=sc(),cx=(VW/2-ox)/s0,cy=(VH/2-oy)/s0;
+    zoom=+range.value;var s1=sc();ox=VW/2-cx*s1;oy=VH/2-cy*s1;draw();
+  });
+  range.addEventListener("change",commit);
+  box.addEventListener("pointerdown",function(e){drag={x:e.clientX,y:e.clientY,ox:ox,oy:oy};try{box.setPointerCapture(e.pointerId)}catch(_){}});
+  box.addEventListener("pointermove",function(e){if(!drag)return;ox=drag.ox+e.clientX-drag.x;oy=drag.oy+e.clientY-drag.y;draw()});
+  var end=function(){if(drag){drag=null;commit()}};
+  box.addEventListener("pointerup",end);box.addEventListener("pointerdown",function(){},{passive:true});box.addEventListener("pointercancel",end);
+  area.textContent="";
+  area.appendChild(bar);area.appendChild(box);
+  area.appendChild(h("div",{class:"hint",style:"text-align:center;margin-top:6px"},"Arrastra la foto y usa el control para acercar hasta dejar a los jugadores bien encuadrados. El logo del club se agrega solo arriba a la derecha."));
+  area.appendChild(range);
+  area.appendChild(h("button",{type:"button",class:"btn alt",style:"margin-top:8px",onclick:function(){el.value="";area.textContent=""}},"Quitar foto"));
+  setMode(mode);
 }
 function showPhoto(src,caption){
   var old=document.getElementById("phov");if(old)old.remove();
@@ -978,7 +1022,7 @@ function openForm(title,fields,onSave,onDel){
       };
       gfile.addEventListener("change",function(){
         var fl=gfile.files&&gfile.files[0];if(!fl)return;
-        loadImg(fl).then(groupPhoto).then(function(v){el.value=v;gpaint()}).catch(function(e){toast(e.message)});
+        loadImg(fl).then(function(im){groupCropper(im,garea,el)}).catch(function(e){toast(e.message)});
       });
       gpaint();
       f.appendChild(h("label",null,fd.label,gfile));
