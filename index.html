@@ -147,6 +147,12 @@ details.pj[open] summary::before{content:"▾"}
 .prev img{width:64px;height:64px;border-radius:10px;object-fit:cover}
 .det{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;padding:4px 14px 14px 36px}
 .det div span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.rk{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
+.rk i{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:600;line-height:1}
+.rk .g{background:color-mix(in srgb,var(--clay) 18%,transparent);color:var(--clay);border:1px solid color-mix(in srgb,var(--clay) 55%,transparent)}
+.rk .p{background:color-mix(in srgb,var(--red) 16%,transparent);color:var(--red);border:1px solid color-mix(in srgb,var(--red) 55%,transparent)}
+.rk .e{color:var(--mut);border:1px dashed var(--line)}
+@media (max-width:520px){.rk{gap:3px}.rk i{width:18px;height:18px;font-size:10px}.tr5{display:none}}
 .pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
 .pc{--cc:#9272ff;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:14px;padding:16px 12px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;cursor:pointer;position:relative;transition:transform .15s,box-shadow .15s}
 .pc:hover,.pc:focus-visible{transform:translateY(-3px);box-shadow:0 8px 20px rgba(42,15,122,.18);outline:0}
@@ -419,12 +425,12 @@ function viewTabla(){
   var rows=standings(S.cat);
   if(!rows.length)return h("div",{class:"card"},emptyMsg(S.admin?"Aún no hay jugadores en esta categoría. Usa la pestaña Jugadores para agregarlos.":"Aún no hay jugadores en esta categoría."));
   var th=function(t,c){return h("th",{class:c||""},t)};
-  var head=h("tr",null,th("#"),th("Jugador","n"),th("PJ"),th("G"),th("P"),th("Sets"),th("Games"),th("Pts"));
+  var head=h("tr",null,th("#"),th("Jugador","n"),th("PJ"),th("G"),th("P"),th("Sets"),th("Games"),th("Pts"),th("Racha","tr5"));
   var qz=rows.length>(S.cfg.qualify||8)?(S.cfg.qualify||8):0;
   var body=rows.map(function(r,i){
     var medal=i<3&&r.pj?h("span",{class:"medal m"+(i+1)},i+1):i+1;
     return h("tr",{class:(i<3&&r.pj?"top3":"")+(i<qz?" zq":"")},h("td",{class:"pos"},medal),h("td",{class:"n"},h("button",{class:"edit",style:"color:inherit;text-decoration:none;font-size:inherit;cursor:pointer",onclick:function(){var pl=S.players.filter(function(q){return q.id===r.id})[0];if(pl)ficha(pl)}},r.name)),h("td",null,r.pj),h("td",null,r.g),h("td",null,r.p),
-      h("td",null,sign(r.sf-r.sc)),h("td",null,sign(r.gf-r.gc)),h("td",{class:"pts"},r.pts));
+      h("td",null,sign(r.sf-r.sc)),h("td",null,sign(r.gf-r.gc)),h("td",{class:"pts"},r.pts),h("td",{class:"tr5"},formDots(r.id,5)));
   });
   return h("div",null,
     h("div",{class:"card scroll"},h("table",null,h("thead",null,head),h("tbody",null,body))),
@@ -689,7 +695,8 @@ function viewJugadores(){
     var c=h("div",{class:"pc",role:"button",tabindex:"0",style:"--cc:"+(CC[p.cat]||CC[1]),onclick:function(){ficha(p)},onkeydown:function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();ficha(p)}}},
       S.admin?h("button",{class:"edit",onclick:function(ev){ev.stopPropagation();playerForm(p)}},"editar"):null,
       av,h("div",{class:"pn"},p.name),h("div",{class:"ps"},sub),
-      h("div",{class:"pst"},box("PJ",r.pj),box("G",r.g),box("P",r.p),box("Pts",r.pts)));
+      h("div",{class:"pst"},box("PJ",r.pj),box("G",r.g),box("P",r.p),box("Pts",r.pts)),
+      h("div",{style:"margin-top:8px"},formDots(p.id,5)));
     grid.appendChild(c);
   });
   return grid;
@@ -911,6 +918,12 @@ function invScore(sc){
     var m=/^(\d+)-(\d+)(\(\d+\))?$/.exec(x);return m?m[2]+"-"+m[1]+(m[3]||""):x;
   }).join(" ");
 }
+function formDots(id,n){
+  var hs=history(id).slice(0,n).reverse(),w=h("span",{class:"rk",title:"Últimos "+n+" partidos (el más reciente a la derecha)"});
+  for(var k=0;k<n-hs.length;k++)w.appendChild(h("i",{class:"e"},"·"));
+  hs.forEach(function(e){w.appendChild(h("i",{class:e.won?"g":"p"},e.won?"G":"P"))});
+  return w;
+}
 function history(id){
   var out=[];
   S.matches.forEach(function(m){
@@ -942,7 +955,8 @@ function statsBlock(p){
     h("div",{class:"tile"},h("b",null,g),h("span",null,"Ganados")),
     h("div",{class:"tile"},h("b",null,hs.length-g),h("span",null,"Perdidos")),
     h("div",{class:"tile"},h("b",null,sign(sf-sc)),h("span",null,"Sets"))));
-  box.appendChild(h("div",{class:"hint",style:"margin-top:8px"},"Racha actual: "+streak));
+  box.appendChild(h("div",{style:"margin-top:10px"},formDots(p.id,5)));
+  box.appendChild(h("div",{class:"hint",style:"margin-top:6px"},"Racha actual: "+streak));
   box.appendChild(h("div",{class:"sec"},"Últimos partidos"));
   hs.slice(0,5).forEach(function(e){box.appendChild(matchLine(e))});
   var opps=[],seen={};
