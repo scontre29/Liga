@@ -147,6 +147,24 @@ details.pj[open] summary::before{content:"▾"}
 .prev img{width:64px;height:64px;border-radius:10px;object-fit:cover}
 .det{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;padding:4px 14px 14px 36px}
 .det div span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+@keyframes fup{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:none}}
+@keyframes bnc{0%,100%{transform:translateY(0) scaleY(1)}8%{transform:translateY(0) scaleY(.8)}45%{transform:translateY(-34px) scaleY(1)}90%{transform:translateY(0) scaleY(1)}}
+@keyframes shd{0%,100%{transform:scaleX(1);opacity:.35}45%{transform:scaleX(.5);opacity:.12}}
+#view.in .pc,#view.in .card,#view.in .bm,#view.in tbody tr,#view.in .pl-row{animation:fup .4s cubic-bezier(.2,.7,.2,1) both}
+#view.in .pc:nth-child(2),#view.in tbody tr:nth-child(2){animation-delay:.04s}
+#view.in .pc:nth-child(3),#view.in tbody tr:nth-child(3){animation-delay:.08s}
+#view.in .pc:nth-child(4),#view.in tbody tr:nth-child(4){animation-delay:.12s}
+#view.in .pc:nth-child(5),#view.in tbody tr:nth-child(5){animation-delay:.16s}
+#view.in .pc:nth-child(6),#view.in tbody tr:nth-child(6){animation-delay:.2s}
+#view.in .pc:nth-child(n+7),#view.in tbody tr:nth-child(n+7){animation-delay:.24s}
+.ldb{display:flex;flex-direction:column;align-items:center;gap:4px;padding:26px 0 12px}
+.ldb .bl{width:34px;height:34px;border-radius:50%;background:var(--ball);box-shadow:inset -4px -4px 0 rgba(0,0,0,.12);position:relative;animation:bnc .9s cubic-bezier(.3,0,.6,1) infinite;margin-top:34px}
+.ldb .bl::before,.ldb .bl::after{content:"";position:absolute;inset:3px;border:2px solid rgba(255,255,255,.85);border-radius:50%}
+.ldb .bl::before{clip-path:inset(0 60% 0 0);left:-14px;right:14px}
+.ldb .bl::after{clip-path:inset(0 0 0 60%);left:14px;right:-14px}
+.ldb .sh{width:30px;height:7px;border-radius:50%;background:var(--ink);opacity:.3;animation:shd .9s cubic-bezier(.3,0,.6,1) infinite}
+.ldb p{margin:8px 0 0;color:var(--mut);font-size:14px}
+@media (prefers-reduced-motion:reduce){#view.in *,.ldb .bl,.ldb .sh{animation:none!important}}
 .rk{display:inline-flex;gap:4px;align-items:center;vertical-align:middle}
 .rk i{width:20px;height:20px;border-radius:50%;display:inline-flex;align-items:center;justify-content:center;font-style:normal;font-size:11px;font-weight:600;line-height:1}
 .rk .g{background:color-mix(in srgb,var(--clay) 18%,transparent);color:var(--clay);border:1px solid color-mix(in srgb,var(--clay) 55%,transparent)}
@@ -391,6 +409,8 @@ function sign(n){return n>0?"+"+n:String(n)}
 
 /* ---------- render ---------- */
 function render(){
+  var vk=S.cat+"|"+S.view+"|"+S.cu+"|"+(S.loaded.p&&S.loaded.m?1:0);
+  if(vk!==S._vk){S._vk=vk;S._an=1}
   try{renderSponsors()}catch(e){}
   $("sbox").hidden=S.cat===-1;
   $("lname").textContent=S.cfg.name;
@@ -411,7 +431,8 @@ function render(){
   add.textContent=(!all&&S.view==="partidos")?"+ Partido":"+ Jugador";
   $("rules").textContent=(!all&&S.view==="tabla")?"Puntos: victoria "+S.cfg.pw+", derrota "+S.cfg.pl+" (W.O. perdido 0). Desempate: diferencia de sets, luego de games.":"";
   var v=$("view");v.textContent="";
-  if(!S.loaded.p||!S.loaded.m){v.appendChild(h("div",{class:"card"},h("div",{class:"empty"},"Cargando…")));return}
+  if(S._an){S._an=0;v.classList.remove("in");requestAnimationFrame(function(){v.classList.add("in");clearTimeout(S._at);S._at=setTimeout(function(){v.classList.remove("in")},900)})}
+  if(!S.loaded.p||!S.loaded.m){v.appendChild(h("div",{class:"card"},h("div",{class:"ldb"},h("div",{class:"bl"}),h("div",{class:"sh"}),h("p",null,"Cargando…"))));return}
   if(lad)v.appendChild(viewEscalerilla());
   else if(all)v.appendChild(viewTodos());
   else if(S.view==="tabla")v.appendChild(viewTabla());
