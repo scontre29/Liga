@@ -107,6 +107,13 @@ tr:last-child td{border-bottom:0}
 td.pts{font-weight:700;color:var(--g)}
 .pos{font-weight:700;width:34px}
 .top3 .pos{color:var(--clay)}
+.medal{display:inline-flex;align-items:center;justify-content:center;width:26px;height:26px;border-radius:50%;font-size:13px;font-weight:700;color:#2a1a00;box-shadow:inset 0 -2px 0 rgba(0,0,0,.18),0 1px 3px rgba(0,0,0,.3)}
+.m1{background:linear-gradient(145deg,#ffe58a,#e0a800)}
+.m2{background:linear-gradient(145deg,#f4f6f8,#aab3bd)}
+.m3{background:linear-gradient(145deg,#f0b27a,#b8692a);color:#2a1200}
+tr.zq td:first-child{box-shadow:inset 4px 0 0 var(--clay)}
+.zleg{margin-top:10px;font-size:13px;color:var(--mut);display:flex;align-items:center;gap:8px;justify-content:center}
+.zleg i{width:14px;height:14px;border-radius:3px;background:var(--clay);display:inline-block}
 .scroll{overflow-x:auto}
 .m{display:flex;align-items:center;gap:10px;padding:12px 14px;border-bottom:1px solid var(--line);flex-wrap:wrap}
 .m:last-child{border-bottom:0}
@@ -402,12 +409,15 @@ function viewTabla(){
   if(!rows.length)return h("div",{class:"card"},emptyMsg(S.admin?"Aún no hay jugadores en esta categoría. Usa la pestaña Jugadores para agregarlos.":"Aún no hay jugadores en esta categoría."));
   var th=function(t,c){return h("th",{class:c||""},t)};
   var head=h("tr",null,th("#"),th("Jugador","n"),th("PJ"),th("G"),th("P"),th("Sets"),th("Games"),th("Pts"));
+  var qz=rows.length>(S.cfg.qualify||8)?(S.cfg.qualify||8):0;
   var body=rows.map(function(r,i){
-    return h("tr",{class:i<3&&r.pj?"top3":""},h("td",{class:"pos"},i+1),h("td",{class:"n"},h("button",{class:"edit",style:"color:inherit;text-decoration:none;font-size:inherit;cursor:pointer",onclick:function(){var pl=S.players.filter(function(q){return q.id===r.id})[0];if(pl)ficha(pl)}},r.name)),h("td",null,r.pj),h("td",null,r.g),h("td",null,r.p),
+    var medal=i<3&&r.pj?h("span",{class:"medal m"+(i+1)},i+1):i+1;
+    return h("tr",{class:(i<3&&r.pj?"top3":"")+(i<qz?" zq":"")},h("td",{class:"pos"},medal),h("td",{class:"n"},h("button",{class:"edit",style:"color:inherit;text-decoration:none;font-size:inherit;cursor:pointer",onclick:function(){var pl=S.players.filter(function(q){return q.id===r.id})[0];if(pl)ficha(pl)}},r.name)),h("td",null,r.pj),h("td",null,r.g),h("td",null,r.p),
       h("td",null,sign(r.sf-r.sc)),h("td",null,sign(r.gf-r.gc)),h("td",{class:"pts"},r.pts));
   });
   return h("div",null,
     h("div",{class:"card scroll"},h("table",null,h("thead",null,head),h("tbody",null,body))),
+    qz?h("div",{class:"zleg"},h("i"),"Zona de playoffs: pasan los primeros "+qz):null,
     h("div",{style:"margin-top:12px;text-align:right"},h("button",{class:"btn alt",onclick:shareImage},"Compartir tabla como imagen")));
 }
 function shareImage(){
