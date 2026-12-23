@@ -147,6 +147,17 @@ details.pj[open] summary::before{content:"▾"}
 .prev img{width:64px;height:64px;border-radius:10px;object-fit:cover}
 .det{display:grid;grid-template-columns:repeat(auto-fit,minmax(150px,1fr));gap:10px 16px;padding:4px 14px 14px 36px}
 .det div span{display:block;font-size:11px;text-transform:uppercase;letter-spacing:.04em;color:var(--mut)}
+.pgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(210px,1fr));gap:12px}
+.pc{--cc:#9272ff;background:var(--card);border:1px solid var(--line);border-top:4px solid var(--cc);border-radius:14px;padding:16px 12px 12px;display:flex;flex-direction:column;align-items:center;text-align:center;gap:4px;cursor:pointer;position:relative;transition:transform .15s,box-shadow .15s}
+.pc:hover,.pc:focus-visible{transform:translateY(-3px);box-shadow:0 8px 20px rgba(42,15,122,.18);outline:0}
+.pc .pav{width:84px;height:84px;border-radius:50%;object-fit:cover;border:3px solid var(--cc);box-shadow:0 0 0 4px color-mix(in srgb,var(--cc) 20%,transparent);background:var(--g2);color:var(--cc);display:flex;align-items:center;justify-content:center;font-weight:700;font-size:26px;margin-bottom:6px}
+.pc .pn{font-weight:700;font-size:16px;line-height:1.15}
+.pc .ps{color:var(--mut);font-size:13px;min-height:18px;flex:1}
+.pc .pst{display:flex;gap:6px;margin-top:8px;width:100%}
+.pc .pst div{flex:1;background:var(--g2);border-radius:8px;padding:5px 0;font-weight:700;font-size:16px;line-height:1.1}
+.pc .pst span{display:block;font-size:10px;font-weight:500;letter-spacing:.06em;text-transform:uppercase;color:var(--mut)}
+.pc .edit{position:absolute;top:8px;right:8px}
+@media (max-width:520px){.pgrid{grid-template-columns:repeat(2,1fr);gap:10px}.pc{padding:14px 8px 10px}.pc .pav{width:70px;height:70px;font-size:22px}.pc .pn{font-size:14px}.pc .ps{font-size:12px}.pc .pst{gap:4px}.pc .pst div{font-size:14px}}
 .pl-row{display:flex;align-items:center;gap:12px;padding:10px 14px;border-bottom:1px solid var(--line);cursor:pointer}
 .pl-row:last-child{border-bottom:0}
 .pl-row:hover,.pl-row:focus-visible{background:var(--g2);outline:0}
@@ -666,9 +677,22 @@ function playerRow(p,showCat){
 function viewJugadores(){
   var ps=S.players.filter(function(p){return p.cat===S.cat}).sort(function(a,b){return a.name.localeCompare(b.name,"es")});
   if(!ps.length)return h("div",{class:"card"},emptyMsg("Aún no hay jugadores en esta categoría."));
-  var card=h("div",{class:"card"});
-  ps.forEach(function(p){card.appendChild(playerRow(p,false))});
-  return card;
+  var CC=["#e0a800","#9272ff","#2e9e4f","#2f80ed","#e5645a"];
+  var st={};standings(S.cat).forEach(function(r){st[r.id]=r});
+  var grid=h("div",{class:"pgrid"});
+  ps.forEach(function(p){
+    var r=st[p.id]||{pj:0,g:0,p:0,pts:0};
+    var av=okImg(p.photo)?h("img",{class:"pav",alt:""}):h("div",{class:"pav"},initials(p.name));
+    if(okImg(p.photo))av.src=p.photo;
+    var sub=[p.club,p.city].filter(Boolean).join(" · ");
+    var box=function(l,v){return h("div",null,v,h("span",null,l))};
+    var c=h("div",{class:"pc",role:"button",tabindex:"0",style:"--cc:"+(CC[p.cat]||CC[1]),onclick:function(){ficha(p)},onkeydown:function(ev){if(ev.key==="Enter"||ev.key===" "){ev.preventDefault();ficha(p)}}},
+      S.admin?h("button",{class:"edit",onclick:function(ev){ev.stopPropagation();playerForm(p)}},"editar"):null,
+      av,h("div",{class:"pn"},p.name),h("div",{class:"ps"},sub),
+      h("div",{class:"pst"},box("PJ",r.pj),box("G",r.g),box("P",r.p),box("Pts",r.pts)));
+    grid.appendChild(c);
+  });
+  return grid;
 }
 function bRoundName(n){return n===2?"Final":n===4?"Semifinal":n===8?"Cuartos de final":n===16?"Octavos de final":n===32?"Dieciseisavos":"Ronda de "+n}
 function bPlayer(id){if(!id)return null;if(id==="BYE")return{bye:true,name:"BYE"};if(id.slice(0,2)==="n:")return{name:id.slice(2),ext:true};return S.players.filter(function(q){return q.id===id})[0]||{name:"(jugador eliminado)"}}
