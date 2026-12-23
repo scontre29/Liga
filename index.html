@@ -31,6 +31,14 @@ h1{margin:0;font-size:26px;display:flex;align-items:center;gap:10px}
 .ball::after{left:13px;clip-path:inset(0 60% 0 0)}
 .season{opacity:.85;margin:2px 0 0 32px}
 .adm{display:flex;gap:8px;align-items:center}
+header{padding:30px 16px 0;border-bottom:0;position:relative;box-shadow:0 6px 24px rgba(42,15,122,.35)}
+header::after{content:"";position:absolute;left:0;right:0;bottom:0;height:5px;background:linear-gradient(90deg,#4a22d8,#9272ff 45%,#7ce87f)}
+.logo{width:96px;height:96px;border-radius:50%;border:3px solid #7ce87f;box-shadow:0 0 0 5px rgba(124,232,127,.18),0 8px 22px rgba(0,0,0,.45)}
+.id{gap:20px}
+.kick{font-size:13px;letter-spacing:.28em;text-transform:uppercase;color:#7ce87f;font-weight:500;margin-bottom:2px}
+h1{font-size:38px;line-height:1.05;text-transform:uppercase;letter-spacing:.02em;font-weight:700;text-shadow:0 2px 14px rgba(0,0,0,.45)}
+.season{margin-left:0;font-size:15px;letter-spacing:.06em}
+@media (max-width:520px){header{padding-top:22px}.logo{width:68px;height:68px;border-width:2px;box-shadow:0 0 0 3px rgba(124,232,127,.18)}.id{gap:14px}.kick{font-size:11px;letter-spacing:.2em}h1{font-size:25px}}
 .adm[hidden],#bexit[hidden]{display:none}
 .btn{background:var(--g);color:#fff;border:0;border-radius:8px;padding:8px 14px;cursor:pointer;font-weight:600}
 .btn.alt{background:transparent;color:var(--g);border:1px solid var(--g)}
@@ -190,6 +198,7 @@ input,select{padding:9px 10px;border:1px solid var(--line);border-radius:8px;bac
       <div class="id">
         <img class="logo" src="logo.jpg" alt="Club de Tenis Ranquilhue">
         <div>
+          <div class="kick">Club de Tenis Ranquilhue</div>
           <h1><span id="lname">2° Edición Liga Tenis Que Nos Une</span></h1>
           <p class="season" id="lseason" style="margin-left:0"></p>
         </div>
