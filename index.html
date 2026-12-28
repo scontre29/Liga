@@ -1016,7 +1016,7 @@ function ficha(p){
     posBlock(p),
     nextBlock(p),
     statsBlock(p),
-    S.admin?h("div",{class:"acts"},h("button",{class:"btn alt",onclick:function(){$("pdlg").close();playerForm(p)}},"Editar")):null);
+    S.admin?h("div",{class:"acts"},h("button",{class:"btn alt",onclick:function(){$("pdlg").close();playerForm(p)}},"Editar"),h("button",{class:"btn alt",onclick:function(){$("pdlg").close();dupForm(p)}},"Duplicar en otra categoría")):null);
   c.appendChild(big);c.appendChild(inner);
   c.appendChild(h("button",{class:"x","aria-label":"Cerrar",onclick:function(){$("pdlg").close()}},"✕"));
   $("pdlg").showModal();
@@ -1307,6 +1307,18 @@ function sponsorForm(sp){
 function catOptions(){return S.cfg.cats.map(function(c,i){return[String(i),c]})}
 function playerOptions(cat){
   return S.players.filter(function(p){return p.cat===cat}).sort(function(a,b){return a.name.localeCompare(b.name,"es")}).map(function(p){return[p.id,p.name]});
+}
+function dupForm(p){
+  var opts=catOptions().filter(function(o){return +o[0]!==p.cat});
+  openForm("Duplicar a "+p.name,[
+    {k:"cat",label:"Copiar con todos sus datos (y foto) a la categoría",type:"select",options:opts,v:opts[0]?opts[0][0]:""}
+  ],function(v){
+    var cat=+v.cat;
+    if(S.players.some(function(x){return x.cat===cat&&x.name===p.name}))return p.name+" ya está en esa categoría.";
+    var data={};Object.keys(p).forEach(function(k){if(k!=="id"&&p[k]!=null&&p[k]!=="")data[k]=p[k]});
+    data.cat=cat;
+    return db.collection("players").add(data);
+  },null);
 }
 function playerForm(p){
   p=p||null;
