@@ -448,9 +448,10 @@ function render(){
 }
 function emptyMsg(t){return h("div",{class:"empty"},t+(S.admin?"":""))}
 
+var GL={A:"1",B:"2"};
 var GC={A:"#0fa3a3",B:"#f08a24"};
 function grpOf(id){for(var i=0;i<S.players.length;i++)if(S.players[i].id===id)return S.players[i].grp||"";return""}
-function gtag(g){return g?h("span",{class:"gtag",style:"--gc:"+GC[g]},"Grupo "+g):null}
+function gtag(g){return g?h("span",{class:"gtag",style:"--gc:"+GC[g]},"Grupo "+(GL[g]||g)):null}
 function viewTabla(){
   var rows=standings(S.cat);
   if(!rows.length)return h("div",{class:"card"},emptyMsg(S.admin?"Aún no hay jugadores en esta categoría. Usa la pestaña Jugadores para agregarlos.":"Aún no hay jugadores en esta categoría."));
@@ -478,7 +479,7 @@ function viewTabla(){
     gs.forEach(function(g){
       var rs=rows.filter(function(r){return grpOf(r.id)===g});
       var qz=g&&rs.length>per?per:0;
-      out.appendChild(h("div",{class:"ghead",style:"--gc:"+(g?GC[g]:"#8a8a99")},g?"Grupo "+g:"Sin grupo",h("small",null,rs.length+" jugadores")));
+      out.appendChild(h("div",{class:"ghead",style:"--gc:"+(g?GC[g]:"#8a8a99")},g?"Grupo "+(GL[g]||g):"Sin grupo",h("small",null,rs.length+" jugadores")));
       out.appendChild(h("div",{class:"card scroll gcard",style:"--gc:"+(g?GC[g]:"#8a8a99")},tbl(rs,qz)));
       if(qz)out.appendChild(h("div",{class:"zleg"},h("i"),"Pasan los primeros "+qz+" del grupo"));
     });
@@ -1350,7 +1351,7 @@ function playerForm(p){
     {k:"name",label:"Nombre",v:g("name")},
     {k:"cat",label:"Categoría",type:"select",options:catOptions(),v:p?p.cat:(S.cat<0?0:S.cat)},
     {k:"age",label:"Edad",type:"number",v:g("age")},
-    {k:"grp",label:"Grupo dentro de la categoría",type:"select",blank:true,options:[["A","Grupo A"],["B","Grupo B"]],v:g("grp")},
+    {k:"grp",label:"Grupo dentro de la categoría",type:"select",blank:true,options:[["A","Grupo 1"],["B","Grupo 2"]],v:g("grp")},
     {k:"city",label:"Ciudad",v:g("city")},
     {k:"club",label:"Club",v:g("club")},
     {k:"shot",label:"Mejor golpe",type:"select",blank:true,options:SHOTS.map(function(x){return[x,x]}),v:g("shot")},
