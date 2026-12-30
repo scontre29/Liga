@@ -484,7 +484,7 @@ function viewTabla(){
       if(qz)out.appendChild(h("div",{class:"zleg"},h("i"),"Pasan los primeros "+qz+" del grupo"));
     });
   }
-  out.appendChild(h("div",{style:"margin-top:12px;text-align:right"},h("button",{class:"btn alt",onclick:shareImage},"Compartir tabla como imagen")));
+  out.appendChild(h("div",{style:"margin-top:12px;text-align:right;display:flex;gap:8px;justify-content:flex-end;flex-wrap:wrap"},has?h("button",{class:"btn",onclick:shareGroups},"Compartir por grupos"):null,h("button",{class:"btn alt",onclick:shareImage},"Compartir tabla como imagen")));
   return out;
 }
 function shareImage(){
@@ -527,6 +527,70 @@ function shareImage(){
     x.textAlign="left";x.fillStyle="#9a96b0";x.font="400 22px "+F;
     x.fillText("Puntos: victoria "+S.cfg.pw+", derrota "+S.cfg.pl+" · PJ jugados, G ganados, P perdidos, SETS y GAMES: diferencia",pad,y+46);
     showImage(c);
+  }
+  var lg=new Image();
+  lg.onload=function(){draw(lg)};lg.onerror=function(){draw(null)};
+  lg.src="logo.jpg";
+}
+function shareGroups(){
+  var rows=standings(S.cat);if(!rows.length)return;
+  var Q=S.cfg.qualify||8;
+  var gs=["A","B",""].filter(function(g){return rows.some(function(r){return grpOf(r.id)===g})});
+  var ng=gs.filter(function(g){return g}).length||1,per=Math.max(1,Math.floor(Q/ng));
+  var secs=gs.map(function(g){
+    var rs=rows.filter(function(r){return grpOf(r.id)===g});
+    return {g:g,rows:rs,qz:g&&rs.length>per?per:0};
+  });
+  var W=1080,pad=48,rh=64,headH=250,ghH=74,colsH=56,gap=28,foot=96,anyQ=secs.some(function(q){return q.qz});
+  var H=headH+gap+foot+secs.reduce(function(a,q){return a+ghH+colsH+q.rows.length*rh+gap},0);
+  var c=document.createElement("canvas");c.width=W;c.height=H;
+  var x=c.getContext("2d"),F="system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif";
+  function fit(t,max,size,w){x.font=w+" "+size+"px "+F;while(x.measureText(t).width>max&&size>16){size-=2;x.font=w+" "+size+"px "+F}return size}
+  function cut(t,max){if(x.measureText(t).width<=max)return t;while(t.length>1&&x.measureText(t+"…").width>max)t=t.slice(0,-1);return t+"…"}
+  function draw(logo){
+    x.fillStyle="#0b0a12";x.fillRect(0,0,W,H);
+    x.fillStyle="#000";x.fillRect(0,0,W,headH);
+    x.fillStyle="#4a22d8";x.fillRect(0,headH-8,W,8);
+    var tx=pad;
+    if(logo){x.drawImage(logo,pad,40,150,150);tx=pad+176}
+    x.textBaseline="alphabetic";x.textAlign="left";
+    var sz=fit(S.cfg.name,W-tx-pad,44,"700");x.fillStyle="#fff";x.font="700 "+sz+"px "+F;x.fillText(S.cfg.name,tx,100);
+    x.fillStyle="#b9a6ff";x.font="700 38px "+F;x.fillText((S.cfg.cats[S.cat]||"")+" · Clasificación por grupos",tx,152);
+    var d=new Date(),ds=("0"+d.getDate()).slice(-2)+"/"+("0"+(d.getMonth()+1)).slice(-2)+"/"+d.getFullYear();
+    x.fillStyle="#9a96b0";x.font="400 26px "+F;x.fillText("Al "+ds,tx,196);
+    var cx={pos:pad+20,name:pad+76,pj:620,g:686,p:752,sets:840,games:944,pts:1030};
+    var y=headH+gap;
+    secs.forEach(function(q){
+      var col=q.g?GC[q.g]:"#8a8a99";
+      x.fillStyle=col;x.fillRect(0,y,W,ghH);
+      x.fillStyle="#fff";x.textAlign="left";x.font="800 38px "+F;
+      x.fillText(q.g?"GRUPO "+(GL[q.g]||q.g):"SIN GRUPO",pad,y+50);
+      x.textAlign="right";x.font="600 26px "+F;x.fillText(q.rows.length+(q.rows.length===1?" jugador":" jugadores"),W-pad,y+48);
+      y+=ghH;
+      x.fillStyle="#231c47";x.fillRect(0,y,W,colsH);
+      x.fillStyle="#b9a6ff";x.font="700 22px "+F;x.textAlign="center";
+      x.fillText("#",cx.pos,y+38);x.fillText("PJ",cx.pj,y+38);x.fillText("G",cx.g,y+38);x.fillText("P",cx.p,y+38);x.fillText("SETS",cx.sets,y+38);x.fillText("GAMES",cx.games,y+38);x.fillText("PTS",cx.pts,y+38);
+      x.textAlign="left";x.fillText("JUGADOR",cx.name,y+38);
+      y+=colsH;
+      q.rows.forEach(function(r,i){
+        x.fillStyle=i%2?"#1b1830":"#16131f";x.fillRect(0,y,W,rh);
+        if(i<q.qz){x.fillStyle="#6ee07a";x.fillRect(0,y,8,rh)}
+        var my=y+rh/2+11;
+        x.textAlign="center";
+        x.fillStyle=(i<3&&r.pj)?"#6ee07a":"#9a96b0";x.font="700 28px "+F;x.fillText(String(i+1),cx.pos,my);
+        x.fillStyle="#eeecf6";x.font="400 28px "+F;
+        x.fillText(String(r.pj),cx.pj,my);x.fillText(String(r.g),cx.g,my);x.fillText(String(r.p),cx.p,my);x.fillText(sign(r.sf-r.sc),cx.sets,my);x.fillText(sign(r.gf-r.gc),cx.games,my);
+        x.fillStyle="#9272ff";x.font="700 34px "+F;x.fillText(String(r.pts),cx.pts,my);
+        x.textAlign="left";x.fillStyle="#eeecf6";x.font="600 28px "+F;x.fillText(cut(r.name,cx.pj-cx.name-46),cx.name,my);
+        y+=rh;
+      });
+      y+=gap;
+    });
+    x.textAlign="left";x.fillStyle="#9a96b0";x.font="400 22px "+F;
+    var f1="Puntos: victoria "+S.cfg.pw+", derrota "+S.cfg.pl+" · PJ jugados, G ganados, P perdidos, SETS y GAMES: diferencia";
+    x.fillText(f1,pad,y+30);
+    if(anyQ){x.fillStyle="#6ee07a";x.fillRect(pad,y+48,8,22);x.fillStyle="#9a96b0";x.fillText("Barra verde: clasifican a playoffs",pad+20,y+66)}
+    showImage(c,"Clasificación por grupos","clasificacion-por-grupos.png");
   }
   var lg=new Image();
   lg.onload=function(){draw(lg)};lg.onerror=function(){draw(null)};
